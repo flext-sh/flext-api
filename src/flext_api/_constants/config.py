@@ -1,4 +1,4 @@
-"""API config constants — stand-in for facade MRO composition.
+"""FlextApiConstantsConfig - declarative config loading constants (SSOT).
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,12 +6,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_api._constants.config_values import FlextApiConfig
 from typing import ClassVar
 
 
-class FlextApiConstantsConfig(FlextApiConfig):
-    """SSOT for API-specific config loading defaults via stand-in composition."""
+class FlextApiConstantsConfig:
+    """SSOT for API-specific config loading defaults."""
 
     CONFIG_DIR_NAME: ClassVar[str] = "config"
     CONFIG_SCHEMAS_DIR_NAME: ClassVar[str] = "schemas"

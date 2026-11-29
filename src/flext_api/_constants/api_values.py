@@ -1,4 +1,4 @@
-"""API scalar constants — stand-in for facade MRO composition.
+"""API scalar constants.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import Mapping
 from http import HTTPMethod
 from types import MappingProxyType
 from typing import ClassVar
@@ -15,11 +15,10 @@ from flext_core import c
 from flext_web import t
 
 from flext_api._constants import FlextApiConstantsEnums
-from flext_api._constants.values import FlextApiValues
 
 
-class FlextApiConstantsValues(FlextApiConstantsEnums, FlextApiValues):
-    """API scalar constants mixed into ``c.Api`` via stand-in composition."""
+class FlextApiConstantsValues(FlextApiConstantsEnums):
+    """API scalar constants mixed into ``c.Api``."""
 
     SAFE_METHODS: ClassVar[frozenset[str]] = frozenset(
         member.value

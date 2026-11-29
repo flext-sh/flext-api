@@ -1,4 +1,4 @@
-"""Base typings for flext-api — stand-in for facade MRO composition.
+"""Base typings for flext-api.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -11,10 +11,8 @@ from typing import ClassVar
 
 from flext_web import FlextWebTypes, p, u
 
-from flext_api._typings.adapters import FlextApiTypingsAdapters
 
-
-class FlextApiTypingsBase(FlextApiTypingsAdapters):
+class FlextApiTypingsBase:
     """Core API type aliases composed into ``t.Api`` by the typings facade."""
 
     type WebHeaders = FlextWebTypes.ScalarOrStrSequenceMapping
