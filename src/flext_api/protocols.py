@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Generic protocol definitions for HTTP operations.
 
 All protocol interfaces are centralized here following FLEXT standards.
