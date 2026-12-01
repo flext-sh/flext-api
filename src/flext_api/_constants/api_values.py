@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import Mapping
 from http import HTTPMethod
 from types import MappingProxyType
 from typing import ClassVar
@@ -73,4 +73,4 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     })
 
 
-__all__: MutableSequence[str] = ["FlextApiConstantsValues"]
+__all__: list[str] = ["FlextApiConstantsValues"]
