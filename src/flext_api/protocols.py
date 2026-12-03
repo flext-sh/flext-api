@@ -24,6 +24,7 @@ from httpx import (
 
 from flext_api._protocols import (
     FlextApiProtocolPlugins,
+    FlextApiProtocolsConfig,
     FlextApiProtocolsRequest,
     FlextApiProtocolsResponse,
     FlextApiProtocolsSerialization,
@@ -44,6 +45,7 @@ class FlextApiProtocols(FlextCliProtocols):
         FlextApiProtocolsStorage,
         FlextApiProtocolsTransports,
         FlextApiProtocolsWebhook,
+        FlextApiProtocolsConfig,
     ):
         """API-specific protocol namespace.
 
