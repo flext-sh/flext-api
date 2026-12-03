@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from flext_api._protocols.base_serialization import FlextApiProtocolsSerializer
     from flext_api._protocols.base_storage import FlextApiProtocolsBaseStorage
     from flext_api._protocols.base_transport import FlextApiProtocolsTransport
+    from flext_api._protocols.config import FlextApiProtocolsConfig
     from flext_api._protocols.plugin_manager import FlextApiProtocolPluginManager
     from flext_api._protocols.plugin_types import FlextApiTypesProtocolPlugin
     from flext_api._protocols.plugins import FlextApiProtocolPlugins
@@ -33,6 +34,7 @@ __all__: tuple[str, ...] = (
     "FlextApiProtocolPluginManager",
     "FlextApiProtocolPlugins",
     "FlextApiProtocolsBaseStorage",
+    "FlextApiProtocolsConfig",
     "FlextApiProtocolsGrpc",
     "FlextApiProtocolsHttpClient",
     "FlextApiProtocolsRequest",
@@ -54,6 +56,7 @@ install_lazy_exports(
         "FlextApiProtocolPluginManager": ".plugin_manager",
         "FlextApiProtocolPlugins": ".plugins",
         "FlextApiProtocolsBaseStorage": ".base_storage",
+        "FlextApiProtocolsConfig": ".config",
         "FlextApiProtocolsGrpc": ".base_grpc",
         "FlextApiProtocolsHttpClient": ".base_http",
         "FlextApiProtocolsRequest": ".request",
@@ -72,6 +75,7 @@ install_lazy_exports(
         "FlextApiProtocolPluginManager",
         "FlextApiProtocolPlugins",
         "FlextApiProtocolsBaseStorage",
+        "FlextApiProtocolsConfig",
         "FlextApiProtocolsGrpc",
         "FlextApiProtocolsHttpClient",
         "FlextApiProtocolsRequest",
