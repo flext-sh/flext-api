@@ -6,51 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
-from typing import cast
-
-from tests import FlextApi, m, settings, tm
+from tests import FlextApi, c, m, settings, t, tm, u
 
 
 class TestsFlextApiResponseWireContent:
     """The public client preserves wire bytes beside the validated JSON body."""
 
     @staticmethod
-    @contextmanager
-    def _server(
-        payload: bytes,
-        seen: list[str] | None = None,
-        status: int = 200,
-    ) -> Generator[str]:
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self) -> None:
-                if seen is not None:
-                    seen.append(self.path)
-                self.send_response(status)
-                self.send_header("content-type", "application/json")
-                self.send_header("content-length", str(len(payload)))
-                self.end_headers()
-                if payload:
-                    self.wfile.write(payload)
-
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            host, port = cast("tuple[str, int]", server.server_address)
-            yield f"http://{host}:{port}"
-        finally:
-            server.shutdown()
-            thread.join()
-            server.server_close()
-
-    def test_request_preserves_wire_content_and_typed_body(self) -> None:
+    def test_request_preserves_wire_content_and_typed_body() -> None:
         """A real local exchange exposes both raw bytes and parsed JSON."""
         payload = b'{"answer":"ok"}'
-        with self._server(payload) as base_url:
+        with u.Tests.http_server(payload) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(Api={"base_url": base_url}),
             )
@@ -60,21 +26,23 @@ class TestsFlextApiResponseWireContent:
         tm.that(result.value.content, eq=payload)
         tm.that(result.value.body, eq={"answer": "ok"})
 
-    def test_absolute_query_reaches_the_wire(self) -> None:
+    @staticmethod
+    def test_absolute_query_reaches_the_wire() -> None:
         """An absolute URL keeps its query instead of being rebased or emptied."""
-        seen: list[str] = []
-        with self._server(b'{"ok":true}', seen) as base_url:
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(b'{"ok":true}', seen) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(Api={"base_url": base_url}),
             )
             result = api.request(m.Api.HttpRequest(url=f"{base_url}/extracts?pagina=2"))
 
         tm.ok(result.success)
-        tm.that(seen, eq=["/extracts?pagina=2"])
+        tm.that([request.url for request in seen], eq=["/extracts?pagina=2"])
 
-    def test_request_wire_preserves_a_bodyless_non_200(self) -> None:
+    @staticmethod
+    def test_request_wire_preserves_a_bodyless_non_200() -> None:
         """The raw wire contract keeps the status and empty content."""
-        with self._server(b"", status=204) as base_url:
+        with u.Tests.http_server(b"", status=204) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(Api={"base_url": base_url}),
             )
@@ -83,3 +51,123 @@ class TestsFlextApiResponseWireContent:
         tm.ok(result.success)
         tm.that(result.value.status_code, eq=204)
         tm.that(result.value.content, eq=b"")
+
+    @c.Tests.MARK.parametrize(
+        ("path", "payload", "status", "expected", "client_error"),
+        [
+            (
+                "/users",
+                b'[{"id":1,"name":"Alice"}]',
+                200,
+                [{"id": 1, "name": "Alice"}],
+                False,
+            ),
+            (
+                "/users/1",
+                b'{"id":1,"name":"Test User"}',
+                200,
+                {"id": 1, "name": "Test User"},
+                False,
+            ),
+            (
+                "/users/404",
+                b'{"error":"not found"}',
+                404,
+                {"error": "not found"},
+                True,
+            ),
+        ],
+    )
+    @staticmethod
+    def test_get_users_preserves_the_http_response(
+        path: str,
+        payload: bytes,
+        status: int,
+        expected: t.Api.ResponseBody,
+        *,
+        client_error: bool,
+    ) -> None:
+        """GET uses the real client and retains the server's status and body."""
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(payload, seen, status) as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+            )
+            result = api.get(path)
+
+        tm.ok(result.success)
+        response = result.unwrap()
+        tm.that(response.status_code, eq=status)
+        tm.that(response.body, eq=expected)
+        tm.that(response.content, eq=payload)
+        tm.that(response.client_error, eq=client_error)
+        tm.that(response.success, eq=not client_error)
+        tm.that([request.url for request in seen], eq=[path])
+
+    @staticmethod
+    def test_create_and_list_orders_uses_received_request_bytes() -> None:
+        """POST serializes an order that a later GET reads from the HTTP peer."""
+        order: t.JsonMapping = {"item": "book", "quantity": 2}
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(b"[]", seen) as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+            )
+            create_result = api.post("/orders", data=order)
+            tm.ok(create_result.success)
+            created = create_result.unwrap()
+            tm.that(created.status_code, eq=201)
+            tm.that(created.body, eq=order)
+
+            list_result = api.get("/orders")
+            tm.ok(list_result.success)
+            listed = list_result.unwrap()
+            tm.that(listed.status_code, eq=200)
+            tm.that(listed.body, eq=[order])
+
+        tm.that([request.method for request in seen], eq=["POST", "GET"])
+        tm.that([request.url for request in seen], eq=["/orders", "/orders"])
+        tm.that(seen[0].body, eq=created.content)
+
+    @staticmethod
+    def test_get_merges_settings_headers_and_request_options() -> None:
+        """Injected defaults, explicit headers and query options reach the wire."""
+        seen: list[m.Api.HttpRequest] = []
+        request_headers = {"X-Override": "request"}
+        with u.Tests.http_server(b"[]", seen) as base_url:
+            runtime_settings = settings.clone(
+                Api={
+                    "base_url": base_url,
+                    "default_headers": {
+                        "X-Client": "configured",
+                        "X-Override": "configured",
+                    },
+                },
+            )
+            api = FlextApi(runtime_settings=runtime_settings)
+            result = api.get(
+                "/users",
+                headers=request_headers,
+                request_kwargs={"params": {"limit": "10"}},
+            )
+
+        tm.ok(result.success)
+        tm.that([request.url for request in seen], eq=["/users?limit=10"])
+        headers = {name.lower(): value for name, value in seen[0].headers.items()}
+        tm.that(
+            headers["x-client"],
+            eq=runtime_settings.Api.default_headers["X-Client"],
+        )
+        tm.that(headers["x-override"], eq=request_headers["X-Override"])
+
+    @staticmethod
+    def test_malformed_json_returns_a_failed_result() -> None:
+        """A real HTTP response with invalid JSON fails at the public decoder."""
+        with u.Tests.http_server(b"{") as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+            )
+            result = api.get("/invalid-json")
+
+        tm.ok(result.failure)
+        tm.that(result.error, none=False)
