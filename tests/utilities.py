@@ -70,7 +70,8 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                         )
                     self.send_response(status_code)
                     self.send_header("content-type", "application/json")
-                    self.send_header("content-length", str(len(body)))
+                    if status_code != 204:
+                        self.send_header("content-length", str(len(body)))
                     self.end_headers()
                     if body:
                         self.wfile.write(body)

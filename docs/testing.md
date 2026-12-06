@@ -1,6 +1,6 @@
 # Testing Plan & Strategy
 
-<!-- Revision 2026-12-06.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-06.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -194,16 +194,18 @@ Supply malformed JSON over HTTP to exercise the actual response decoder. A
 fabricated successful result would bypass this boundary.
 
 ```python
-from tests import FlextApi, settings, tm, u
+from tests import FlextApi, m, settings, tm, u
 
-with u.Tests.http_server(b"{") as base_url:
+seen: list[m.Api.HttpRequest] = []
+with u.Tests.http_server(b"{", seen) as base_url:
     api = FlextApi(
         runtime_settings=settings.clone(Api={"base_url": base_url}),
     )
     result = api.get("/invalid-json")
 
 tm.ok(result.failure)
-tm.that(result.error, none=False)
+tm.that(result.error, has="JSON deserialization")
+tm.that([request.url for request in seen], eq=["/invalid-json"])
 ```
 
 Keep invalid request-input tests at the public boundary, as in
