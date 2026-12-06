@@ -1,5 +1,8 @@
 # Middleware API Reference
 
+> Updated v1.1 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos.
+
 <!-- TOC START -->
 
 - [Wrapping the Public Facade](#wrapping-the-public-facade)
@@ -16,18 +19,17 @@ This page documents the current middleware story for `flext-api`.
 
 ## Wrapping the Public Facade
 
-The idiomatic way to add behavior around HTTP calls is to subclass `FlextApi` and
-override the verbs you care about. The example below adds request/response logging
-without relying on any non-existent middleware API.
+A subclass can add behavior around an HTTP verb and delegate the request to
+`super().get(...)`. The example logs the request and the actual response metadata.
+It uses the shared client and transport. `fetch_users` requires the caller's real
+service settings; no subclass replaces the HTTP call with a predetermined result.
 
 ```python
 from __future__ import annotations
 
 from collections.abc import Mapping
 
-from flext_tests import tm
-
-from flext_api import FlextApi, FlextApiSettings, c, m, p, r, t
+from flext_api import FlextApi, FlextApiSettings, c, p, t
 
 
 class LoggingApi(FlextApi):
@@ -49,33 +51,18 @@ class LoggingApi(FlextApi):
         return result
 
 
-# In-memory override so the example runs without network access.
-class FakeLoggingApi(LoggingApi):
-    def get(
-        self,
-        url: str,
-        headers: Mapping[str, str] | None = None,
-        request_kwargs: t.Api.RequestKwargs | None = None,
-    ) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=200,
-                body={
-                    "endpoint": url,
-                    "method": "GET",
-                    "headers": headers or {},
-                    "request_kwargs": request_kwargs or {},
-                },
-                headers={"Content-Type": "application/json"},
-            ),
-        )
-
-
-api = FakeLoggingApi(runtime_settings=FlextApiSettings(base_url="https://example.com"))
-result = api.get("/users")
-tm.ok(result.success)
-tm.that(result.unwrap().status_code, eq=200)
+def fetch_users(
+    runtime_settings: FlextApiSettings,
+) -> p.Result[p.Api.HttpResponse]:
+    """Call the real logging wrapper with the caller's service settings."""
+    api = LoggingApi(runtime_settings=runtime_settings)
+    return api.get("/users")
 ```
+
+A decoded HTTP error, such as status 404, still has an HTTP response to log. A
+transport failure takes the `request_failed` branch. Both outcomes retain the
+original result for the caller. This example does not assert a fixed status or
+claim that logging has been verified by the Markdown test collection.
 
 ## What Is Not Implemented
 
