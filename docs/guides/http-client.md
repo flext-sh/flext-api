@@ -1,5 +1,8 @@
 # HTTP Client Guide
 
+> Updated v1.1 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos.
+
 <!-- TOC START -->
 
 - [Facade Usage](#facade-usage)
@@ -13,17 +16,21 @@ FLEXT-API exposes two HTTP entry points:
 
 - `FlextApi` is the public facade for convenience methods such as `get`, `post`, `put`,
   `patch`, and `delete`.
-- `FlextApiClient` is the lower-level client. It accepts only `runtime_settings=` at
-  construction time and executes a validated `m.Api.HttpRequest` through `request(...)`.
+- `FlextApi.client` exposes the lower-level `FlextApiClient`, bound to the facade's
+  `runtime_settings`. It executes a validated `m.Api.HttpRequest` through `request(...)`.
 
 ## Facade Usage
+
+The URLs below are configuration examples. Requests require a reachable service;
+these snippets are not evidence of a successful external integration. Supply the
+service's real settings under `Api` before executing the calls.
 
 ```python
 from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings
 
-settings = FlextApiSettings(base_url="https://api.example.com")
+settings = FlextApiSettings(Api={"base_url": "https://api.example.com"})
 api = FlextApi(runtime_settings=settings)
 
 result = api.get(
@@ -36,7 +43,7 @@ if result.success:
     response = result.value
     print(response.status_code)
 else:
-    print(result.error or "request failed")
+    print(result.error)
 ```
 
 ## Client Usage
@@ -44,10 +51,10 @@ else:
 ```python
 from __future__ import annotations
 
-from flext_api import FlextApiClient, FlextApiSettings, c, m
+from flext_api import FlextApi, FlextApiSettings, c, m
 
 settings = FlextApiSettings(Api={"base_url": "https://api.example.com"})
-client = FlextApiClient(runtime_settings=settings)
+client = FlextApi(runtime_settings=settings).client
 
 request = m.Api.HttpRequest.model_validate({
     "method": c.Api.Method.GET,
@@ -104,7 +111,7 @@ from flext_api import FlextApi
 
 result = FlextApi().get("/health")
 if result.failure:
-    print(result.error or "HTTP request failed")
+    print(result.error)
 else:
     response = result.value
     print(response.status_code)

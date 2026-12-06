@@ -26,6 +26,11 @@
 
 Date: 2025-01-01
 
+> Example update v1.1 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos. Current examples use namespaced
+> settings, the real public HTTP contract, and the shared loopback peer. The original
+> decision, alternatives, and decision date remain unchanged.
+
 ## Status
 
 Accepted
@@ -114,14 +119,16 @@ class Result:
 
 ### Basic HTTP Operation
 
+The application supplies real settings. `UserApi` delegates to the public HTTP
+facade, then deliberately maps a non-success HTTP status into the application's
+failure policy. The base `FlextApi.get` preserves decoded HTTP responses, including
+404, inside a successful outer result; transport or decoding failures use the
+failure channel. The wrapper does not replace a request with a manufactured response.
+
 ```python
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from flext_tests import tm
-
-from flext_api import FlextApi, FlextApiSettings, m, p, r, t
+from flext_api import FlextApi, FlextApiSettings, p, r
 
 
 class UserApi(FlextApi):
@@ -144,122 +151,87 @@ class UserApi(FlextApi):
         )
 
 
-class FakeUserApi(UserApi):
-    def get(
-        self,
-        url: str,
-        headers: Mapping[str, str] | None = None,
-        request_kwargs: t.Api.RequestKwargs | None = None,
-    ) -> p.Result[p.Api.HttpResponse]:
-        if url.endswith("/users/123"):
-            return r[p.Api.HttpResponse].ok(
-                m.Api.create_response(
-                    status_code=200,
-                    body={
-                        "id": 123,
-                        "name": "Alice",
-                        "headers": headers or {},
-                        "request_kwargs": request_kwargs or {},
-                    },
-                    headers={"Content-Type": "application/json"},
-                ),
-            )
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(status_code=404, body={"error": "not found"}),
-        )
-
-
-api = FakeUserApi(runtime_settings=FlextApiSettings(base_url="https://example.com"))
-result = api.fetch_user(123)
-tm.ok(result.success)
-tm.that(result.unwrap().body["name"], eq="Alice")
+def fetch_example_user(
+    runtime_settings: FlextApiSettings,
+) -> p.Result[p.Api.HttpResponse]:
+    api = UserApi(runtime_settings=runtime_settings)
+    return api.fetch_user(123)
 ```
 
 ### Usage in Application Code
 
+Pass a configured `FlextApi` and the real user identifier, such as `123`, to this
+application function. The service supplies the profile's `bio`; the local model
+validates that response before it is displayed. No external call runs merely by
+defining this function.
+
 ```python
 from __future__ import annotations
 
-from flext_api import FlextApi, FlextApiSettings, c, m, p, r
+from flext_api import FlextApi, m
 
 
-class FakeProfileApi(FlextApi):
-    def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=200,
-                body={
-                    c.ContextKey.USER_ID: 123,
-                    "bio": "FLEXT enthusiast",
-                    "url": request.url,
-                },
-                headers={"Content-Type": "application/json"},
-            )
-        )
+class UserProfile(m.BaseModel):
+    """Application-owned shape expected from the profile service."""
+
+    bio: str
 
 
-api = FakeProfileApi(runtime_settings=FlextApiSettings(base_url="https://example.com"))
-result = api.get("/users/123/profile")
-
-if result.success:
-    profile = result.unwrap().body
-    print(f"Found profile: {profile['bio']}")
-else:
-    print(f"Error: {result.error}")
+def show_user_profile(api: FlextApi, user_id: int) -> None:
+    result = api.get(f"/users/{user_id}/profile")
+    if result.failure:
+        print(f"Error: {result.error}")
+        return
+    response = result.unwrap()
+    if not response.success:
+        print(f"HTTP {response.status_code}: {response.body}")
+        return
+    profile = UserProfile.model_validate(response.body)
+    print(f"Found profile: {profile.bio}")
 ```
 
 ### Testing Railway Code
 
+These repository examples use the single loopback HTTP peer from `tests/utilities.py`.
+When executed, they send real HTTP through `FlextApi` and its native transport. The
+peer controls the response bytes and status; it does not replace the client. This
+is local transport evidence, not an external user-service integration.
+
 ```python
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from flext_tests import tm
-
-from flext_api import FlextApi, FlextApiSettings, m, p, r, t
-
-
-class FakeUserApi(FlextApi):
-    def get(
-        self,
-        url: str,
-        headers: Mapping[str, str] | None = None,
-        request_kwargs: t.Api.RequestKwargs | None = None,
-    ) -> p.Result[p.Api.HttpResponse]:
-        if url.endswith("/users/123"):
-            return r[p.Api.HttpResponse].ok(
-                m.Api.create_response(
-                    status_code=200,
-                    body={
-                        "id": 123,
-                        "name": "John",
-                        "headers": headers or {},
-                        "request_kwargs": request_kwargs or {},
-                    },
-                    headers={"Content-Type": "application/json"},
-                ),
-            )
-        return r[p.Api.HttpResponse].fail("HTTP 404")
+from tests import FlextApi, settings, tm, u
 
 
 def test_get_user_success() -> None:
-    api = FakeUserApi(runtime_settings=FlextApiSettings(base_url="https://example.com"))
-    result = api.get("/users/123")
-    tm.ok(result.success)
-    tm.that(result.unwrap().body["name"], eq="John")
+    payload = b'{"id":123,"name":"John"}'
+    with u.Tests.http_server(payload) as base_url:
+        api = FlextApi(
+            runtime_settings=settings.clone(Api={"base_url": base_url}),
+        )
+        result = api.get("/users/123")
+
+    response = result.unwrap()
+    tm.that(response.body, eq={"id": 123, "name": "John"})
+    tm.ok(response.success)
 
 
 def test_get_user_not_found() -> None:
-    api = FakeUserApi(runtime_settings=FlextApiSettings(base_url="https://example.com"))
-    result = api.get("/users/999")
-    tm.fail(result)
-    assert "404" in result.error
+    with u.Tests.http_server(b"{}", status=404) as base_url:
+        api = FlextApi(
+            runtime_settings=settings.clone(Api={"base_url": base_url}),
+        )
+        result = api.get("/users/999")
 
-
-test_get_user_success()
-test_get_user_not_found()
+    response = result.unwrap()
+    tm.that(response.status_code, eq=404)
+    tm.ok(response.client_error)
 ```
+
+The not-found case asserts the actual public HTTP classification. Applications that
+need a failure result for HTTP status errors can use the `UserApi.fetch_user` policy
+shown above. The collected Python tests, rather than the existence of these Markdown
+fences, provide CI execution evidence.
 
 ## Migration Strategy
 
@@ -277,6 +249,9 @@ test_get_user_not_found()
 4. Test both success and failure paths
 
 ### Error Message Standards
+
+The following strings illustrate error formatting; they are not reported outcomes
+of executed HTTP requests.
 
 ```python
 from __future__ import annotations

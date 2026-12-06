@@ -1,5 +1,8 @@
 # FLEXT-API
 
+> Updated v1.1 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos.
+
 <!-- TOC START -->
 
 - [Overview](#overview)
@@ -55,7 +58,8 @@ enterprise-grade patterns: typed settings, validated request/response models, an
 - **Typed Settings** — `FlextApiSettings` with env-var support (`FLEXT_API_*`)
 - **Pydantic v2 Models** — `m.Api.HttpRequest` and `m.Api.HttpResponse`
 - **Railway Pattern** — `p.Result` error handling for every operation
-- **Protocol Plugin Foundation** — `FlextApiProtocolPluginManager` for future protocols
+- **Protocol Plugin Foundation** — lifecycle contracts through `p.Api.Manager` and
+  `p.Api.Plugin`; concrete protocol implementations remain application-owned
 
 ### Integration with the FLEXT Ecosystem
 
@@ -123,7 +127,8 @@ Core owns the Pydantic foundation; this helper adds no direct SDK dependency.
 - **[Configuration Guide](guides/configuration.md)** — Configuration patterns and best
   practices
 - **[HTTP Client Guide](guides/http-client.md)** — HTTP client usage and patterns
-- **[Testing Guide](guides/testing.md)** — Testing strategies and examples
+- **[Testing Guide](testing.md)** — Public API tests and controlled HTTP examples
+- **[Workspace Testing Guide](guides/testing.md)** — Shared workspace testing guidance
 - **[Troubleshooting](guides/troubleshooting.md)** — Common issues and solutions
 
 ---
@@ -133,10 +138,7 @@ Core owns the Pydantic foundation; this helper adds no direct SDK dependency.
 ### Installation
 
 ```bash
-# From the FLEXT workspace (recommended for development)
-make setup
-
-# Provision the declared workspace environment
+# Provision the declared environment from the FLEXT workspace
 make setup
 ```
 
@@ -147,7 +149,7 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings
 
-settings = FlextApiSettings(base_url="https://api.example.com", timeout=30)
+settings = FlextApiSettings(Api={"base_url": "https://api.example.com", "timeout": 30})
 api = FlextApi(runtime_settings=settings)
 
 result = api.get("/users")
@@ -167,10 +169,12 @@ from __future__ import annotations
 from flext_api import FlextApiSettings
 
 settings = FlextApiSettings(
-    base_url="https://api.example.com",
-    timeout=30.0,
-    max_retries=3,
-    default_headers={"User-Agent": "flext-api"},
+    Api={
+        "base_url": "https://api.example.com",
+        "timeout": 30.0,
+        "max_retries": 3,
+        "default_headers": {"User-Agent": "flext-api"},
+    },
 )
 
 print(settings.Api.base_url)
@@ -188,15 +192,17 @@ needed.
 ## Testing
 
 ```bash
-# Run the flext-api test suite
-make test
+# Run the native quality gates
+make check
 
-# Run markdown documentation examples
-make test
-
-# Run specific test categories
-make test              # All tests
+# Run the collected flext-api test suite
+make tests
 ```
+
+The Python suite exercises the public models, facade, and controlled loopback HTTP
+transport. Markdown examples describe the public interface. Their presence in a guide
+does not prove that the test collection executed them. Examples for an application
+service require that service's real settings and endpoints.
 
 ---
 
@@ -205,7 +211,7 @@ make test              # All tests
 | Metric                 | Status      | Details                                     |
 | ---------------------- | ----------- | ------------------------------------------- |
 | **Core Functionality** | Complete    | HTTP client facade and settings implemented |
-| **Test Coverage**      | In progress | Examples validated; package tests growing   |
+| **Test Coverage**      | In progress | Public model/facade and loopback HTTP tests   |
 | **Type Safety**        | Strict      | FLEXT patterns and Pydantic v2 models       |
 | **Code Quality**       | In progress | Ruff / Pyrefly gates via `make check`       |
 | **FLEXT Integration**  | Active      | Full flext-core facade integration          |
@@ -216,7 +222,8 @@ make test              # All tests
 - **Error Handling**: Railway-oriented error management on every HTTP path
 - **Configuration**: Environment-aware settings with validation
 - **Documentation**: User-facing guides and API reference updated to the real API
-- **Testing**: Markdown examples run under `make test`
+- **Testing**: Collected Python tests run through `make tests`; external-service
+  examples require separate execution evidence
 
 ---
 
