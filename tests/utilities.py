@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from typing import cast
@@ -30,7 +31,12 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
             seen: list[m.Api.HttpRequest] | None = None,
             status: int = 200,
         ) -> Generator[str]:
-            """Serve bytes and retain POSTed JSON documents on a real local socket."""
+            """Serve bytes and retain POSTed JSON documents on a real local socket.
+
+            Yields:
+                The base URL on the operating system's chosen loopback port.
+
+            """
             documents: list[bytes] = []
 
             class Handler(BaseHTTPRequestHandler):
@@ -70,7 +76,7 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                         )
                     self.send_response(status_code)
                     self.send_header("content-type", "application/json")
-                    if status_code != 204:
+                    if status_code != HTTPStatus.NO_CONTENT:
                         self.send_header("content-length", str(len(body)))
                     self.end_headers()
                     if body:

@@ -114,7 +114,7 @@ class TestsFlextApiResponseWireContent:
             api = FlextApi(
                 runtime_settings=settings.clone(Api={"base_url": base_url}),
             )
-            create_result = api.post("/orders", data=order)
+            create_result = api.post("/orders", data=dict(order))
             tm.ok(create_result.success)
             created = create_result.unwrap()
             tm.that(created.status_code, eq=201)
