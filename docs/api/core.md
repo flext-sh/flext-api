@@ -316,12 +316,12 @@ class UserApiClient:
     def create_user(
         self, user_data: Mapping[str, t.JsonValue]
     ) -> p.Result[p.Api.HttpResponse]:
-        return self.api.post("/users", data=user_data)
+        return self.api.post("/users", data=dict(user_data))
 
     def update_user(
         self, user_id: int, user_data: Mapping[str, t.JsonValue]
     ) -> p.Result[p.Api.HttpResponse]:
-        return self.api.put(f"/users/{user_id}", data=user_data)
+        return self.api.put(f"/users/{user_id}", data=dict(user_data))
 
     def delete_user(self, user_id: int) -> p.Result[p.Api.HttpResponse]:
         return self.api.delete(f"/users/{user_id}")
