@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from typing import cast
 
-from tests import FlextApi, m, settings, tm
+from tests import FlextApi, c, m, settings, tm
 
 
 class TestsFlextApiResponseWireContent:
@@ -83,3 +83,20 @@ class TestsFlextApiResponseWireContent:
         tm.ok(result.success)
         tm.that(result.value.status_code, eq=204)
         tm.that(result.value.content, eq=b"")
+
+    def test_malformed_json_returns_a_failed_result(self) -> None:
+        """A real HTTP JSON failure keeps its native decoder cause and traceback."""
+        seen: list[str] = []
+        with self._server(b"{", seen) as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+            )
+            result = api.request(m.Api.HttpRequest(url=f"{base_url}/invalid-json"))
+
+        tm.fail(result, starts="JSON deserialization failed: ")
+        tm.that(seen, eq=["/invalid-json"])
+        cause = tm.instance(result.exception, c.ValidationError)
+        tm.that(cause.__traceback__, none=False)
+        tm.that(cause.errors()[0]["type"], eq="json_invalid")
+        tm.that(result.error_code, none=True)
+        tm.that(result.error_data, none=True)
