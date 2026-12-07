@@ -174,3 +174,8 @@ class TestsFlextApiResponseWireContent:
         tm.ok(result.failure)
         tm.that(result.error, has="JSON deserialization")
         tm.that([request.url for request in seen], eq=["/invalid-json"])
+        cause = tm.instance(result.exception, c.ValidationError)
+        tm.that(cause.__traceback__, none=False)
+        tm.that(cause.errors()[0]["type"], eq="json_invalid")
+        tm.that(result.error_code, none=True)
+        tm.that(result.error_data, none=True)
