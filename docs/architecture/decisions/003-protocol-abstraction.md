@@ -1,5 +1,8 @@
 # 003. Protocol Plugin Architecture
 
+<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
+Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Status](#status)
@@ -91,7 +94,7 @@ def run_plugin_lifecycle(plugin: p.Api.Plugin) -> p.Result[bool]:
 Current limitation: `unload_plugin` logs a failure returned by `plugin.shutdown`,
 then removes the plugin and reports success. Its result therefore does not prove
 that shutdown succeeded. This behavior belongs to the plugin manager owner and
-needs a separate runtime repair in the [current owner](../../../src/flext_api/_protocols/plugin_manager.py);
+needs a separate runtime repair in the [current owner](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/src/flext_api/_protocols/plugin_manager.py);
 the documentation does not suppress or replace it.
 
 ### HTTP Protocol Facade

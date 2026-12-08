@@ -1,6 +1,6 @@
 # Testing Plan & Strategy
 
-<!-- Revision 2026-12-06.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -108,8 +108,8 @@ with u.Tests.http_server(b'{"error":"not found"}', status=404) as base_url:
 ```
 
 The collected owners are
-[`test_model_contract.py`](../tests/unit/test_model_contract.py) and
-[`test_response_wire_content.py`](../tests/unit/test_response_wire_content.py).
+[`test_model_contract.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_model_contract.py) and
+[`test_response_wire_content.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_response_wire_content.py).
 They cover model failures, GET users, a single user, HTTP 404, raw bytes, absolute
 query preservation, and a bodyless HTTP 204.
 
@@ -209,7 +209,7 @@ tm.that([request.url for request in seen], eq=["/invalid-json"])
 ```
 
 Keep invalid request-input tests at the public boundary, as in
-[`test_request_payload.py`](../tests/unit/test_request_payload.py). Assert the
+[`test_request_payload.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_request_payload.py). Assert the
 observed failure instead of replacing it with an empty body, `None`, or `r.ok`.
 
 ## Success Metrics
