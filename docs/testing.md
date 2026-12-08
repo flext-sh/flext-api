@@ -1,5 +1,8 @@
 # Testing Plan & Strategy
 
+<!-- Revision 2026-12-06.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
+Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Overview](#overview)
@@ -8,7 +11,7 @@
 - [Integration Tests](#integration-tests)
 - [Running Tests](#running-tests)
 - [Test Data and Helpers](#test-data-and-helpers)
-- [Mocking External APIs](#mocking-external-apis)
+- [HTTP Failure Cases](#http-failure-cases)
 - [Success Metrics](#success-metrics)
 - [Risk Mitigation](#risk-mitigation)
 
@@ -16,315 +19,219 @@
 
 ## Overview
 
-This document describes the current testing strategy for `flext_api`. The public API
-surface is intentionally small and testable:
+This document describes the testing strategy for `flext_api`. Exercise the public
+`FlextApi` facade and its real HTTP client with injected `runtime_settings`.
+Configure API fields under the `Api` namespace.
 
-- `FlextApiSettings` for configuration.
-- `FlextApiClient` for the low-level HTTP client.
-- `FlextApi` for the high-level HTTP facade (`get`, `post`, `put`, `patch`, `delete`,
-  `request`).
-- `m.Api.HttpRequest` and `m.Api.HttpResponse` for typed request/response values.
-- `p.Result` and `r.ok` / `r.fail` for railway-style error handling.
+- `FlextApiSettings` owns configuration.
+- `FlextApi.client` exposes the configured HTTP client.
+- `FlextApi` provides `get`, `post`, `put`, `patch`, `delete`, and `request`.
+- `m.Api.HttpRequest` and `m.Api.HttpResponse` own request and response validation.
+- HTTP methods return `p.Result[p.Api.HttpResponse]`. Inspect a successful result
+  with `unwrap()` and a failed result with `error`.
 
-Tests should validate the real contract: every `FlextApi` method returns
-`p.Result[p.Api.HttpResponse]`, successes are inspected via `result.unwrap()`, and
-failures are inspected via `result.error`.
+A decoded HTTP 404 is a successful exchange with a response whose `client_error`
+is true. A validation, transport, or decoding failure produces a failed result.
+Do not equate `result.success` with an HTTP 2xx status.
 
 ## Test Structure
 
 ```text
 tests/
-├── unit/           # Fast, isolated tests of helpers and models
-├── integration/    # Multi-component tests with a fake or real HTTP layer
-├── e2e/            # Full workflow tests against a real service
-└── conftest.py     # Shared pytest fixtures and configuration
+├── unit/           # Model, serialization, facade, and loopback HTTP contracts
+├── utilities.py    # Shared HTTP peer through the tests u.Tests facade
+└── conftest.py     # Shared pytest configuration
 ```
 
-The examples below use plain functions and deterministic `FakeApi` subclasses. They run
-as standalone scripts and can also be collected by pytest.
+Keep multi-component and external-service scenarios in their applicable test tiers.
+An external service test requires the declared environment and its own runtime proof.
+
+The examples below use the repository's `tests` facade and development environment.
+The single `u.Tests.http_server` owner binds `ThreadingHTTPServer` to loopback on
+an operating-system-assigned port. It closes the server and joins its thread in
+`finally`. The facade and HTTP client are never replaced.
+
+The peer serves the supplied GET response. A POST echoes the received bytes with
+status 201; a subsequent GET lists the received JSON documents. This is a bounded
+HTTP serialization fixture. It does not implement user or order business rules.
 
 ## Unit Tests
 
-Unit tests exercise one behavior at a time. A `FakeApi` subclass replaces the real HTTP
-backend so the tests run without network access.
+Model tests call the public validation boundary directly. A nonempty relative URL is
+also valid for a client configured with a base URL.
 
 ```python
-from __future__ import annotations
+from tests import c, m, tm, u
 
-from flext_tests import tm
+request = m.Api.HttpRequest(method="GET", url="https://api.example.com/users")
+tm.that(request.method, eq=c.Api.Method.GET)
+tm.that(request.url, eq="https://api.example.com/users")
 
-from flext_api import FlextApi, FlextApiSettings, m, p, r
+with u.Tests.raises(c.ValidationError):
+    m.Api.HttpRequest(method="GET", url="")
 
+response = m.Api.HttpResponse(
+    status_code=500,
+    headers={"Content-Type": "application/json"},
+    body={"error": "server error"},
+)
+tm.ok(response.server_error)
+tm.that(response.success, eq=False)
+```
 
-class FakeApi(FlextApi):
-    def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        if request.url.endswith("/users") and str(request.method) == "GET":
-            body = [{"id": 1, "name": "Alice"}]
-        elif request.url.endswith("/users/404"):
-            return r[p.Api.HttpResponse].ok(
-                m.Api.HttpResponse(
-                    status_code=404,
-                    headers={"Content-Type": "application/json"},
-                    body={"error": "not found"},
-                    request_id="unit-1",
-                ),
-            )
-        else:
-            body = {"ok": True}
-        return r[p.Api.HttpResponse].ok(
-            m.Api.HttpResponse(
-                status_code=200,
-                headers={"Content-Type": "application/json"},
-                body=body,
-                request_id="unit-1",
-            ),
-        )
+HTTP tests send actual requests through `FlextApi`. The server supplies the HTTP
+status and bytes; the production client decodes and classifies them.
 
+```python
+from tests import FlextApi, settings, tm, u
 
-settings = FlextApiSettings(base_url="https://api.example.com", timeout=5.0)
-api = FakeApi(runtime_settings=settings)
-
-
-def test_get_users_returns_success() -> None:
+with u.Tests.http_server(b'[{"id":1,"name":"Alice"}]') as base_url:
+    api = FlextApi(
+        runtime_settings=settings.clone(Api={"base_url": base_url}),
+    )
     result = api.get("/users")
     tm.ok(result.success)
     response = result.unwrap()
     tm.that(response.status_code, eq=200)
-    assert isinstance(response.body, list)
+    tm.that(response.body, eq=[{"id": 1, "name": "Alice"}])
 
-
-def test_not_found_is_classified() -> None:
+with u.Tests.http_server(b'{"error":"not found"}', status=404) as base_url:
+    api = FlextApi(
+        runtime_settings=settings.clone(Api={"base_url": base_url}),
+    )
     result = api.get("/users/404")
     tm.ok(result.success)
     response = result.unwrap()
     tm.that(response.status_code, eq=404)
-    assert response.client_error
-
-
-test_get_users_returns_success()
-test_not_found_is_classified()
+    tm.ok(response.client_error)
+    tm.that(response.success, eq=False)
 ```
 
-Model validation can also be tested in isolation.
-
-```python
-from __future__ import annotations
-
-from flext_tests import tm
-
-from flext_api import c, m
-
-
-def test_request_model_requires_valid_url() -> None:
-    request = m.Api.HttpRequest(method="GET", url="https://api.example.com/users")
-    tm.that(request.method, eq=c.Api.Method.GET)
-    tm.that(request.url, eq="https://api.example.com/users")
-
-
-def test_response_model_classifies_errors() -> None:
-    response = m.Api.HttpResponse(
-        status_code=500,
-        headers={"Content-Type": "application/json"},
-        body={"error": "server error"},
-        request_id="unit-2",
-    )
-    assert response.server_error
-    assert not response.success
-
-
-test_request_model_requires_valid_url()
-test_response_model_classifies_errors()
-```
+The collected owners are
+[`test_model_contract.py`](../tests/unit/test_model_contract.py) and
+[`test_response_wire_content.py`](../tests/unit/test_response_wire_content.py).
+They cover model failures, GET users, a single user, HTTP 404, raw bytes, absolute
+query preservation, and a bodyless HTTP 204.
 
 ## Integration Tests
 
-Integration tests exercise a sequence of API calls and transformations. Use a stateful
-`FakeApi` subclass to simulate the backend and assert the combined outcome.
+A POST followed by GET checks request serialization and response decoding across
+real HTTP exchanges. The fixture stores the bytes it receives. It does not invent
+an order identifier or replace `FlextApi.request`.
 
 ```python
-from __future__ import annotations
+from tests import FlextApi, settings, t, tm, u
 
-from flext_tests import tm
+order: t.JsonMapping = {"item": "book", "quantity": 2}
 
-from flext_api import FlextApi, FlextApiSettings, m, p, r
-
-
-class WorkflowApi(FlextApi):
-    def __init__(self, settings: FlextApiSettings | None = None) -> None:
-        """Initialize the workflow API with in-memory order storage."""
-        super().__init__(settings=settings)
-        object.__setattr__(self, "_orders", {})
-
-    def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        orders: dict[int, dict] = self._orders
-        if request.url.endswith("/orders") and str(request.method) == "POST":
-            body = request.body if isinstance(request.body, dict) else {}
-            order_id = len(orders) + 1
-            orders[order_id] = {"id": order_id, **body}
-            return r[p.Api.HttpResponse].ok(
-                m.Api.HttpResponse(
-                    status_code=201,
-                    headers={"Content-Type": "application/json"},
-                    body=orders[order_id],
-                    request_id="int-1",
-                ),
-            )
-        if request.url.endswith("/orders") and str(request.method) == "GET":
-            return r[p.Api.HttpResponse].ok(
-                m.Api.HttpResponse(
-                    status_code=200,
-                    headers={"Content-Type": "application/json"},
-                    body=list(orders.values()),
-                    request_id="int-1",
-                ),
-            )
-        return r[p.Api.HttpResponse].ok(
-            m.Api.HttpResponse(
-                status_code=200,
-                headers={"Content-Type": "application/json"},
-                body={"ok": True},
-                request_id="int-1",
-            ),
-        )
-
-
-settings = FlextApiSettings(base_url="https://api.example.com", timeout=5.0)
-api = WorkflowApi(runtime_settings=settings)
-
-
-def test_create_and_list_orders() -> None:
-    create_result = api.post("/orders", data={"item": "book", "quantity": 2})
-    assert create_result.success
+with u.Tests.http_server(b"[]") as base_url:
+    api = FlextApi(
+        runtime_settings=settings.clone(Api={"base_url": base_url}),
+    )
+    create_result = api.post("/orders", data=order)
+    tm.ok(create_result.success)
     created = create_result.unwrap()
     tm.that(created.status_code, eq=201)
-    body = created.body
-    assert isinstance(body, dict)
-    tm.that(body.get("item"), eq="book")
+    tm.that(created.body, eq=order)
 
     list_result = api.get("/orders")
-    assert list_result.success
-    orders = list_result.unwrap().body
-    assert isinstance(orders, list)
-    tm.that(len(orders), eq=1)
-
-
-test_create_and_list_orders()
+    tm.ok(list_result.success)
+    listed = list_result.unwrap()
+    tm.that(listed.status_code, eq=200)
+    tm.that(listed.body, eq=[order])
 ```
+
+The same scenario belongs to the collected wire-contract test module. Production
+order creation, persistence, authorization, and generated identifiers require a real
+service with those contracts; this generic HTTP library does not own them.
 
 ## Running Tests
 
-Use the root `make` commands as the canonical test runner.
+Use the canonical Make entrypoints from the declared repository context:
 
 ```bash
-# Run all tests in the flext-api project
-make test
-
-# Run the markdown examples
-make test
+make check
+make tests
 ```
+
+`make tests` selects the applicable test inventory through the native runner.
+Read its collection and execution receipt before reporting which tests ran.
+A Markdown option or a Python fence does not prove that a documentation example was
+collected. For a Markdown execution claim, require the actual item identity and
+successful setup, call, and teardown for the candidate under review.
+
+The unit tests provide executable coverage of the scenarios described here.
+Their results do not establish that the Markdown fences themselves executed.
+See the [shared testing guide](guides/testing.md) for selection and receipt rules.
 
 ## Test Data and Helpers
 
-Keep tests clean by extracting reusable helper functions. These can be used in
-standalone scripts or in pytest-collected test files.
+Reuse the existing test utilities. Do not introduce a second HTTP server, a facade
+subclass that replaces `request`, or a client factory that hides configuration.
+
+`settings.clone(Api={...})` retains the typed settings owner while changing the
+scenario's API fields. A new settings instance uses `FlextApiSettings(Api={...})`.
+Pass either instance through `runtime_settings=`.
 
 ```python
-from __future__ import annotations
+from tests import FlextApi, settings, tm
 
-from flext_tests import tm
+runtime_settings = settings.clone(Api={"base_url": "https://api.example.com"})
+api = FlextApi(runtime_settings=runtime_settings)
 
-from flext_api import FlextApi, FlextApiClient, FlextApiSettings
-
-
-def make_settings(
-    base_url: str = "https://api.example.com",
-    timeout: float = 5.0,
-) -> FlextApiSettings:
-    return FlextApiSettings(base_url=base_url, timeout=timeout)
-
-
-def make_api(settings: FlextApiSettings | None = None) -> FlextApi:
-    return FlextApi(
-        runtime_settings=settings if settings is not None else make_settings(),
-    )
-
-
-def make_client(settings: FlextApiSettings | None = None) -> FlextApiClient:
-    return FlextApiClient(
-        runtime_settings=settings if settings is not None else make_settings(),
-    )
-
-
-settings = make_settings()
-tm.that(settings.Api.base_url, eq="https://api.example.com")
-tm.that(settings.Api.timeout, eq=5)
-
-client = make_client(settings)
-tm.that(client.base_url, eq="https://api.example.com")
-
-api = make_api(settings)
-assert isinstance(api, FlextApi)
+tm.that(api.client.base_url, eq=runtime_settings.Api.base_url)
+tm.that(api.client.timeout, eq=runtime_settings.Api.timeout)
 ```
 
-## Mocking External APIs
+For wire assertions, pass `seen: list[m.Api.HttpRequest]` to
+`u.Tests.http_server`. The peer records the received method, path, headers, and
+body bytes. The collected HTTP tests use these observations to verify query
+parameters, `Api.default_headers`, per-request header overrides, and POST payloads.
 
-Do not use `unittest.mock` in executable examples. Use a small `FakeApi` subclass to
-return deterministic responses and test the real `FlextApi` contract.
+## HTTP Failure Cases
+
+Supply malformed JSON over HTTP to exercise the actual response decoder. A
+fabricated successful result would bypass this boundary.
 
 ```python
-from __future__ import annotations
+from tests import FlextApi, m, settings, tm, u
 
-from flext_tests import tm
+seen: list[m.Api.HttpRequest] = []
+with u.Tests.http_server(b"{", seen) as base_url:
+    api = FlextApi(
+        runtime_settings=settings.clone(Api={"base_url": base_url}),
+    )
+    result = api.get("/invalid-json")
 
-from flext_api import FlextApi, FlextApiSettings, m, p, r
-
-
-class FakeApi(FlextApi):
-    def request(self, _request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.HttpResponse(
-                status_code=200,
-                headers={"Content-Type": "application/json"},
-                body={"id": 1, "name": "Test User"},
-                request_id="mock-1",
-            ),
-        )
-
-
-settings = FlextApiSettings(base_url="https://api.example.com", timeout=5.0)
-api = FakeApi(runtime_settings=settings)
-
-
-def test_with_fake_api() -> None:
-    result = api.get("/users/1")
-    tm.ok(result.success)
-    response = result.unwrap()
-    tm.that(response.status_code, eq=200)
-    tm.that(response.body.get("name"), eq="Test User")
-
-
-test_with_fake_api()
+tm.ok(result.failure)
+tm.that(result.error, has="JSON deserialization")
+tm.that([request.url for request in seen], eq=["/invalid-json"])
 ```
+
+Keep invalid request-input tests at the public boundary, as in
+[`test_request_payload.py`](../tests/unit/test_request_payload.py). Assert the
+observed failure instead of replacing it with an empty body, `None`, or `r.ok`.
 
 ## Success Metrics
 
-- **Test Pass Rate**: 100% of collected tests.
-- **Coverage**: follow the thresholds in `pyproject.toml`.
-- **Determinism**: network-dependent tests should use `FakeApi` or be clearly marked as
-  integration/e2e tests against a known environment.
-- **Maintainability**: tests validate the real `FlextApi` contract and avoid vague
-  assertions.
+- **Test results:** report the actual collected, selected, executed, and excluded items.
+- **Coverage:** use the current configured thresholds and candidate-specific receipts.
+- **Determinism:** use the bounded loopback peer for HTTP mechanics and declared
+  environments for external services.
+- **Maintainability:** exercise public facades, reuse the HTTP owner, and retain
+  explicit success and failure assertions.
+- **Evidence:** distinguish Python suite results from Markdown execution and
+  production-service validation.
 
 ## Risk Mitigation
 
-- **Flaky Tests**: Use `FakeApi` subclasses for deterministic unit and integration
-  tests.
-- **External Service Dependencies**: Keep real network tests in `tests/e2e/` and run
-  them only in controlled environments.
-- **Coverage Gaps**: Test success paths, error status codes, model validation, and
-  request/response serialization.
+- **Flaky tests:** use loopback and an operating-system-assigned port, with cleanup
+  guaranteed by the shared context manager.
+- **External dependencies:** retain their declared integration prerequisites and
+  report unavailable or unexecuted scenarios explicitly.
+- **Coverage gaps:** preserve success paths, HTTP error statuses, model validation,
+  request serialization, response decoding, and exact wire content.
 
----
-
-**Next Priority**: Keep the markdown examples in `docs/testing.md` and
-`guides/testing.md` aligned with the current `FlextApi` contract as the library evolves.
+Keep this authored guide aligned with the current public API. The member copy of
+`docs/guides/testing.md` is generated from the workspace source; update that owner
+and regenerate when its shared contract changes.
