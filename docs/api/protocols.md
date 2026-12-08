@@ -1,6 +1,6 @@
 # Protocols API Reference
 
-<!-- Revision 2026-12-06.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -176,7 +176,7 @@ a working transport.
 | Storage, gRPC, Protobuf                   | No concrete public implementation |
 
 The collected wire tests are in
-[`test_response_wire_content.py`](../../tests/unit/test_response_wire_content.py).
+[`test_response_wire_content.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_response_wire_content.py).
 A passing Python suite does not prove execution of this Markdown page. Require the
 collector's actual item identities and setup, call, and teardown outcomes before
 claiming that its examples ran.
