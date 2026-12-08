@@ -1,5 +1,8 @@
 # Core API Reference
 
+> Updated v1.2 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos.
+
 <!-- TOC START -->
 
 - [Core HTTP Client](#core-http-client)
@@ -24,7 +27,7 @@ surface of `flext-api`.
 
 ### FlextApiClient - Main HTTP Client
 
-`FlextApiClient` is the low-level HTTP client. It is bound to typed settings and
+`FlextApi.client` exposes the low-level `FlextApiClient`. It is bound to typed settings and
 executes validated `m.Api.HttpRequest` instances through `request(...)`. It does not
 expose `get/post/put/delete/patch` directly; those methods live on the `FlextApi`
 facade.
@@ -32,17 +35,19 @@ facade.
 ```python
 from __future__ import annotations
 
-from flext_api import FlextApiClient, FlextApiSettings, c, m, p
+from flext_api import FlextApi, FlextApiSettings, c, m, p
 
 # Settings are the only constructor argument.
 settings = FlextApiSettings(
-    base_url="https://api.example.com",
-    timeout=30.0,
-    max_retries=3,
-    default_headers={"User-Agent": "flext-api"},
+    Api={
+        "base_url": "https://api.example.com",
+        "timeout": 30.0,
+        "max_retries": 3,
+        "default_headers": {"User-Agent": "flext-api"},
+    },
 )
 
-client = FlextApiClient(runtime_settings=settings)
+client = FlextApi(runtime_settings=settings).client
 
 # The client exposes configured values as properties.
 print(client.base_url)  # https://api.example.com
@@ -90,7 +95,7 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(base_url="https://api.example.com"))
+api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
 
 result: p.Result[p.Api.HttpResponse] = api.get(
     "/users",
@@ -117,7 +122,7 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(base_url="https://api.example.com"))
+api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
 
 result: p.Result[p.Api.HttpResponse] = api.get("/users")
 
@@ -133,7 +138,7 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(base_url="https://api.example.com"))
+api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
 
 post_result: p.Result[p.Api.HttpResponse] = api.post(
     "/users",
@@ -152,26 +157,32 @@ delete_result = api.delete("/users/123")
 ### FlextApiSettings - Configuration Model
 
 `FlextApiSettings` is a Pydantic settings model. Project-specific fields are nested
-under the `Api` namespace, but flat constructor arguments are automatically lifted into
-that namespace for convenience.
+under the `Api` namespace. Use `Api={...}` or a typed
+`FlextApiSettings.ApiSettings` value to configure HTTP options.
+`Api.default_headers` supplies headers applied to every request; headers supplied
+on a request override matching defaults.
 
 ```python
 from __future__ import annotations
 
 from flext_api import FlextApiSettings
 
-# Flat constructor (preferred)
+# Namespaced mapping constructor
 settings = FlextApiSettings(
-    base_url="https://api.example.com",
-    timeout=30.0,
-    max_retries=3,
-    verify_ssl=True,
-    default_headers={"User-Agent": "flext-api"},
+    Api={
+        "base_url": "https://api.example.com",
+        "timeout": 30.0,
+        "max_retries": 3,
+        "verify_ssl": True,
+        "default_headers": {"User-Agent": "flext-api"},
+    },
 )
 
-# Equivalent nested constructor
-settings_nested = FlextApiSettings(
-    Api={"base_url": "https://api.example.com", "timeout": 30.0, "max_retries": 3},
+# Typed namespace constructor
+settings_typed = FlextApiSettings(
+    Api=FlextApiSettings.ApiSettings(
+        base_url="https://api.example.com", timeout=30.0, max_retries=3,
+    ),
 )
 
 # Access the resolved namespace values.
@@ -186,18 +197,16 @@ outside the `Api` namespace or declare an additional nested group.
 from __future__ import annotations
 
 from flext_tests import tm
-from pydantic import Field
-
-from flext_api import FlextApiSettings
+from flext_api import FlextApiSettings, m
 
 
 class MyApiConfig(FlextApiSettings):
     """Custom API configuration with an extra scalar flag."""
 
-    custom_setting: str = Field(default="default_value")
+    custom_setting: str = m.Field(default="default_value")
 
 
-config = MyApiConfig(base_url="https://api.example.com", custom_setting="custom")
+config = MyApiConfig(Api={"base_url": "https://api.example.com"}, custom_setting="custom")
 tm.that(config.custom_setting, eq="custom")
 tm.that(config.Api.base_url, eq="https://api.example.com")
 ```
@@ -276,19 +285,27 @@ print(timeout_result.unwrap())
 
 ### Complete HTTP Client Example
 
+This application example requires a real `FlextApiSettings` value and a valid user
+identifier supplied by the caller. Construct `UserApiClient(runtime_settings)` and
+pass it to `show_user_operations`. The service owns the returned users, IDs, status
+codes, and bodies. Transport failures escape through the real result's `unwrap()`;
+HTTP error responses remain visible in the printed status and body. The functions
+below define usage; they do not execute an external service during documentation
+collection.
+
 ```python
 from __future__ import annotations
 
-from flext_api import FlextApi, FlextApiSettings, m, p, r
+from collections.abc import Mapping
+
+from flext_api import FlextApi, FlextApiSettings, p, t
 
 
 class UserApiClient:
     """Thin wrapper over the FlextApi facade for a user-management API."""
 
-    def __init__(self, base_url: str = "https://api.example.com") -> None:
-        self.api = FlextApi(
-            runtime_settings=FlextApiSettings(base_url=base_url, timeout=10.0)
-        )
+    def __init__(self, runtime_settings: FlextApiSettings) -> None:
+        self.api = FlextApi(runtime_settings=runtime_settings)
 
     def list_users(self, limit: int = 10) -> p.Result[p.Api.HttpResponse]:
         return self.api.get("/users", request_kwargs={"params": {"_limit": limit}})
@@ -296,87 +313,39 @@ class UserApiClient:
     def get_user(self, user_id: int) -> p.Result[p.Api.HttpResponse]:
         return self.api.get(f"/users/{user_id}")
 
-    def create_user(self, user_data: dict) -> p.Result[p.Api.HttpResponse]:
-        return self.api.post("/users", data=user_data)
+    def create_user(
+        self, user_data: Mapping[str, t.JsonValue]
+    ) -> p.Result[p.Api.HttpResponse]:
+        return self.api.post("/users", data=dict(user_data))
 
     def update_user(
-        self, user_id: int, user_data: dict
+        self, user_id: int, user_data: Mapping[str, t.JsonValue]
     ) -> p.Result[p.Api.HttpResponse]:
-        return self.api.put(f"/users/{user_id}", data=user_data)
+        return self.api.put(f"/users/{user_id}", data=dict(user_data))
 
     def delete_user(self, user_id: int) -> p.Result[p.Api.HttpResponse]:
         return self.api.delete(f"/users/{user_id}")
 
 
-# Usage example against a fake facade so the example runs without network access.
-class FakeUserApi(UserApiClient):
-    def __init__(self) -> None:
-        super().__init__(base_url="https://example.com")
+def show_user_operations(client: UserApiClient, user_id: int) -> None:
+    """Send real requests to the caller's service and display its responses."""
+    users = client.list_users(limit=5).unwrap()
+    print(f"List users: HTTP {users.status_code}, body={users.body}")
 
-    def list_users(self, limit: int = 10) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=200,
-                body=[{"id": i, "name": f"User {i}"} for i in range(limit)],
-                headers={"Content-Type": "application/json"},
-            )
-        )
+    user = client.get_user(user_id).unwrap()
+    print(f"Get user: HTTP {user.status_code}, body={user.body}")
 
-    def get_user(self, user_id: int) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=200,
-                body={"id": user_id, "name": "User Name"},
-                headers={"Content-Type": "application/json"},
-            )
-        )
+    created = client.create_user({
+        "name": "John Doe",
+        "email": "john@example.com",
+    }).unwrap()
+    print(f"Create user: HTTP {created.status_code}, body={created.body}")
 
-    def create_user(self, user_data: dict) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=201,
-                body={"id": 1, **user_data},
-                headers={"Content-Type": "application/json"},
-            )
-        )
+    updated = client.update_user(user_id, {"name": "Jane Doe"}).unwrap()
+    print(f"Update user: HTTP {updated.status_code}, body={updated.body}")
 
-    def update_user(
-        self, user_id: int, user_data: dict
-    ) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=200,
-                body={"id": user_id, **user_data},
-                headers={"Content-Type": "application/json"},
-            )
-        )
-
-    def delete_user(self, _user_id: int) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=204, body={}, headers={"Content-Type": "application/json"}
-            )
-        )
-
-
-client = FakeUserApi()
-users_result = client.list_users(limit=5)
-if users_result.success:
-    users = users_result.unwrap().body
-    print(f"Retrieved {len(users)} users")
-
-create_result = client.create_user({"name": "John Doe", "email": "john@example.com"})
-if create_result.success:
-    user = create_result.unwrap().body
-    print(f"Created user: {user['name']}")
-
-update_result = client.update_user(1, {"name": "Jane Doe"})
-if update_result.success:
-    print(f"Updated user: {update_result.unwrap().body['name']}")
-
-delete_result = client.delete_user(1)
-if delete_result.success:
-    print(f"Deleted user, status: {delete_result.unwrap().status_code}")
+    deleted = client.delete_user(user_id).unwrap()
+    print(f"Delete user: HTTP {deleted.status_code}, body={deleted.body}")
 ```
 
 This core API provides the public HTTP surface for `flext-api`: typed settings, a
