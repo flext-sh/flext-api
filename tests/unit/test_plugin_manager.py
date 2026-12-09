@@ -79,7 +79,7 @@ class TestsFlextApiPluginManager:
         result = manager.unload_plugin(plugin.name)
         tm.fail(receipt.exists())
         tm.that(observed, empty=True)
-        tm.that(failures, len=int(missing_receipt))
+        tm.that(len(failures), eq=int(missing_receipt))
         if not closed_sink:
             tm.that(stream.getvalue(), eq="")
         if not missing_receipt:
