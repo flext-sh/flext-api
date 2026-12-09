@@ -1,6 +1,6 @@
 # 003. Protocol Plugin Architecture
 
-<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-08.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -91,11 +91,15 @@ def run_plugin_lifecycle(plugin: p.Api.Plugin) -> p.Result[bool]:
     return manager.unload_plugin(plugin.name)
 ```
 
-Current limitation: `unload_plugin` logs a failure returned by `plugin.shutdown`,
-then removes the plugin and reports success. Its result therefore does not prove
-that shutdown succeeded. This behavior belongs to the plugin manager owner and
-needs a separate runtime repair in the [current owner](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/src/flext_api/_protocols/plugin_manager.py);
-the documentation does not suppress or replace it.
+**Lifecycle repair (2026-12-08):** `unload_plugin` now propagates a failed
+`plugin.shutdown` result with its original message, error code, structured data,
+and exception. The plugin remains registered because shutdown did not complete.
+The API neither logs that failure nor declares recovery. The calling service or
+CLI owns recovery and final severity under its declared policy; the manager adds
+no retry or fallback. Only successful shutdown removes the registration and
+reports successful unloading. This resolves the earlier limitation in the
+[current owner](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/src/flext_api/_protocols/plugin_manager.py),
+which discarded shutdown failure after emitting a warning.
 
 ### HTTP Protocol Facade
 
