@@ -11,7 +11,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import FlextApi, c, settings, tm, u
+from io import StringIO
+from pathlib import Path
+from typing import override
+
+from tests import FlextApi, c, e, m, p, r, settings, tm, u
 
 
 class TestsFlextApiSmoke:
@@ -116,3 +120,97 @@ class TestsFlextApiSmoke:
         api = FlextApi()
         tm.that(api.settings.Api.base_url, is_=str)
         tm.ok(api.execute().success)
+
+    @c.Tests.MARK.parametrize("occupied", [False, True])
+    @c.Tests.MARK.usefixtures("restore_logging")
+    @staticmethod
+    def test_plugin_shutdown_preserves_cause_and_registration(
+        tmp_path: Path,
+        *,
+        occupied: bool,
+    ) -> None:
+        """Real resource shutdown controls removal and preserves causal failure."""
+        directory = tmp_path / "owned-resource"
+        shutdown_results: list[p.Result[bool]] = []
+        observed: list[p.LoggingRecord] = []
+        stream = StringIO()
+        u.configure_structlog(
+            runtime_settings=u.resolve_logging_settings(
+                log_level=c.LogLevel.WARNING,
+                debug=False,
+                trace=False,
+            ),
+            settings=m.StructlogOptions(
+                async_logging=False,
+                handlers=(u.create_logging_handler(stream=stream),),
+                observers=(observed.append,),
+            ),
+        )
+
+        class DirectoryPlugin(p.Api.Plugin):
+            """Own a real directory until resource shutdown completes."""
+
+            @staticmethod
+            @override
+            def initialize() -> p.Result[bool]:
+                """Create the plugin resource.
+
+                Returns:
+                    Whether creation completed.
+
+                """
+                directory.mkdir()
+                return r[bool].ok(value=True)
+
+            @staticmethod
+            @override
+            def shutdown() -> p.Result[bool]:
+                """Remove the resource while preserving any native failure.
+
+                Returns:
+                    The original resource removal result.
+
+                """
+                try:
+                    directory.rmdir()
+                except OSError as error:
+                    result = e.fail_operation(
+                        "remove plugin directory",
+                        error,
+                        result_type=r[bool],
+                    )
+                else:
+                    result = r[bool].ok(value=True)
+                shutdown_results.append(result)
+                return result
+
+        plugin = DirectoryPlugin(name=directory.name)
+        manager = p.Api.Manager()
+        tm.ok(manager.load_plugin(plugin))
+        if occupied:
+            (directory / "resource.txt").write_text("owned data", encoding="utf-8")
+        result = manager.unload_plugin(plugin.name)
+        tm.that(shutdown_results, len=1)
+        original = shutdown_results[0]
+        if occupied:
+            tm.fail(result)
+            tm.fail(original)
+            tm.that(result.error, eq=original.error)
+            tm.that(result.error_code, eq=original.error_code)
+            tm.that(result.error_data, eq=original.error_data)
+            assert result.exception is original.exception
+            assert isinstance(result.exception, OSError)
+            assert result.exception.__traceback__ is not None
+            assert tm.ok(manager.resolve_plugin(plugin.name)) is plugin
+            tm.that(manager.list_loaded_plugins(), eq=[plugin.name])
+            tm.that(
+                (directory / "resource.txt").read_text(encoding="utf-8"),
+                eq="owned data",
+            )
+        else:
+            tm.that(tm.ok(result), eq=True)
+            tm.fail(directory.exists())
+            tm.fail(manager.resolve_plugin(plugin.name))
+            tm.that(manager.list_loaded_plugins(), empty=True)
+        tm.that(observed, empty=True)
+        tm.that(stream.getvalue(), empty=True)

@@ -6,7 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import MutableMapping, Sequence
 from typing import TYPE_CHECKING
 
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 class FlextApiProtocolPluginManager:
     """Plugin manager shard for ``p.Api``."""
 
-    class Manager(ABC):
+    class Manager:
         """Plugin manager for discovery, loading, and lifecycle management."""
 
         _loaded_plugins: MutableMapping[str, FlextApiTypesProtocolPlugin.Plugin]
@@ -124,20 +123,12 @@ class FlextApiProtocolPluginManager:
             if plugin_name not in self._loaded_plugins:
                 return r[bool].fail(f"Plugin '{plugin_name}' not loaded")
             plugin = self._loaded_plugins[plugin_name]
-            plugin.shutdown().tap_error(
-                lambda error: self._log_shutdown_warning(error, plugin_name),
-            )
+            shutdown_result = plugin.shutdown()
+            if shutdown_result.failure:
+                return r[bool].from_failure(shutdown_result)
             del self._loaded_plugins[plugin_name]
             self.logger.info("Unloaded plugin: %s", plugin_name)
             return r[bool].ok(value=True)
-
-        def _log_shutdown_warning(self, error: str, plugin_name: str) -> None:
-            """Log shutdown warnings while preserving tap_error's None contract."""
-            self.logger.warning(
-                "Plugin shutdown warning: %s",
-                error,
-                plugin=plugin_name,
-            )
 
 
 __all__: list[str] = ["FlextApiProtocolPluginManager"]
