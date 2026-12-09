@@ -1,6 +1,6 @@
 # Protocols API Reference
 
-<!-- Revision 2026-12-08.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-08.3; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -34,8 +34,9 @@ and protocols that have no concrete public implementation.
 
 The public HTTP path is `FlextApi` and its configured `client`. Request and response
 contracts are exposed through `p.Api` and validated through `m.Api`.
-`p.Api.Manager` owns plugin registration and lifecycle. It does not itself implement
-HTTP, GraphQL, WebSocket, or schema validation.
+`p.Api.Manager` is the concrete plugin registry and lifecycle manager. It requires
+no subclass implementation. It does not itself implement HTTP, GraphQL, WebSocket,
+or schema validation.
 
 ```text
 Protocol Layer
