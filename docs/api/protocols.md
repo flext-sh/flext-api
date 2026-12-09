@@ -1,6 +1,6 @@
 # Protocols API Reference
 
-<!-- Revision 2026-12-08.1; Marlon Costa <marlon.costa@datacosmos.com.br>;
+<!-- Revision 2026-12-08.2; Marlon Costa <marlon.costa@datacosmos.com.br>;
 Datacosmos. -->
 
 <!-- TOC START -->
@@ -235,6 +235,13 @@ implementation must use a real validator for its declared schema dialect. Return
 a fixed success or checking only whether keys exist does not establish either
 contract. `load_plugin` receives an implementation of `p.Api.Plugin`; registry
 success alone does not prove that implementation's transport or validator works.
+
+For a loaded plugin, `unload_plugin` recovers a failed shutdown by emitting one
+ERROR through Core and removing the registry entry. The event preserves the
+failure's message, code, data and original exception with its traceback. Failure
+of the selected emitter escapes before registry removal; Core preserves the causal
+exception. An absent plugin still returns a failed Result. This recovery requires
+Core's native FailureLike-aware logging contract.
 
 The following example exercises only an empty registry and its missing-plugin
 failure. It does not claim HTTP transmission or JSON Schema validation.

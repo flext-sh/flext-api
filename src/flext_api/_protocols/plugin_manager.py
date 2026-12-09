@@ -124,20 +124,12 @@ class FlextApiProtocolPluginManager:
             if plugin_name not in self._loaded_plugins:
                 return r[bool].fail(f"Plugin '{plugin_name}' not loaded")
             plugin = self._loaded_plugins[plugin_name]
-            plugin.shutdown().tap_error(
-                lambda error: self._log_shutdown_warning(error, plugin_name),
-            )
+            shutdown = plugin.shutdown()
+            if shutdown.failure:
+                u.error(shutdown, plugin=plugin_name)
             del self._loaded_plugins[plugin_name]
             self.logger.info("Unloaded plugin: %s", plugin_name)
             return r[bool].ok(value=True)
-
-        def _log_shutdown_warning(self, error: str, plugin_name: str) -> None:
-            """Log shutdown warnings while preserving tap_error's None contract."""
-            self.logger.warning(
-                "Plugin shutdown warning: %s",
-                error,
-                plugin=plugin_name,
-            )
 
 
 __all__: list[str] = ["FlextApiProtocolPluginManager"]
