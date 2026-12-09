@@ -1,5 +1,8 @@
 # Storage API Reference
 
+> Updated v1.1 — 2026-12-06. Marlon Costa
+> <marlon.costa@datacosmos.com.br> — Datacosmos.
+
 <!-- TOC START -->
 
 - [Modeling File Payloads with HTTP Models](#modeling-file-payloads-with-http-models)
@@ -15,14 +18,14 @@ This page documents the storage/cache story for `flext-api`.
 
 ## Modeling File Payloads with HTTP Models
 
+This application example requires the real document service's settings. It sends
+UTF-8 file content as JSON through the existing HTTP transport. It does not implement
+multipart upload or a storage backend.
+
 ```python
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from flext_tests import tm
-
-from flext_api import FlextApi, FlextApiSettings, m, p, r, t
+from flext_api import FlextApi, FlextApiSettings, p
 
 
 class FileUploadApi(FlextApi):
@@ -40,39 +43,21 @@ class FileUploadApi(FlextApi):
         )
 
 
-# In-memory override so the example runs without network access.
-class FakeFileUploadApi(FileUploadApi):
-    def post(
-        self,
-        url: str,
-        data: t.Api.RequestBody | None = None,
-        headers: Mapping[str, str] | None = None,
-        request_kwargs: t.Api.RequestKwargs | None = None,
-    ) -> p.Result[p.Api.HttpResponse]:
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(
-                status_code=201,
-                body={
-                    "id": 1,
-                    "endpoint": url,
-                    "filename": data["filename"],
-                    "headers": headers or {},
-                    "request_kwargs": request_kwargs or {},
-                },
-                headers={"Content-Type": "application/json"},
-            ),
-        )
-
-
-api = FakeFileUploadApi(
-    runtime_settings=FlextApiSettings(base_url="https://example.com"),
-)
-result = api.upload_document("report.txt", b"Hello, FLEXT!")
-tm.ok(result.success)
-body = result.unwrap().body
-tm.that(body["filename"], eq="report.txt")
-tm.that(body["id"], eq=1)
+def upload_report(
+    runtime_settings: FlextApiSettings,
+) -> p.Result[p.Api.HttpResponse]:
+    """Upload through the real facade using the caller's service settings."""
+    api = FileUploadApi(runtime_settings=runtime_settings)
+    return api.upload_document("report.txt", b"Hello, FLEXT!")
 ```
+
+`upload_report` returns the actual response to `POST /documents`. Inspect its status,
+headers, and body through the result contract. A document ID and returned filename
+belong to the service response; the client does not manufacture `id=1` or a successful
+status. Request headers and request options follow the same public facade path as
+other requests. The controlled POST echo test in `tests/unit/test_response_wire_content.py`
+exercises JSON bytes over loopback HTTP; it does not validate an external document
+service.
 
 ## What Is Not Implemented
 

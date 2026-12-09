@@ -1,5 +1,8 @@
 # Protocols API Reference
 
+<!-- Revision 2026-12-08.3; Marlon Costa <marlon.costa@datacosmos.com.br>;
+Datacosmos. -->
+
 <!-- TOC START -->
 
 - [Protocol Architecture](#protocol-architecture)
@@ -24,15 +27,16 @@
 
 <!-- TOC END -->
 
-This section covers the protocol implementations and stubs that enable FLEXT-API to
-support multiple communication protocols through a plugin architecture.
+This section distinguishes the public HTTP implementation, typed extension contracts,
+and protocols that have no concrete public implementation.
 
 ## Protocol Architecture
 
-FLEXT-API uses a protocol-based architecture that allows supporting multiple
-communication protocols (HTTP, GraphQL, WebSocket, etc.) through a unified interface.
-The currently implemented public HTTP surface is the `FlextApi` facade,
-`FlextApiClient`, and the protocol plugin manager.
+The public HTTP path is `FlextApi` and its configured `client`. Request and response
+contracts are exposed through `p.Api` and validated through `m.Api`.
+`p.Api.Manager` is the concrete plugin registry and lifecycle manager. It requires
+no subclass implementation. It does not itself implement HTTP, GraphQL, WebSocket,
+or schema validation.
 
 ```text
 Protocol Layer
@@ -41,7 +45,7 @@ Protocol Layer
 │   ├── GraphQL (not implemented in public API)
 │   ├── WebSocket (not implemented in public API)
 │   └── Server-Sent Events (not implemented in public API)
-└── Protocol Plugin System (FlextApiProtocolPluginManager)
+└── Protocol Plugin System (p.Api.Manager)
 ```
 
 ## HTTP Protocol Implementation
@@ -50,53 +54,26 @@ Protocol Layer
 
 Primary protocol implementation for REST APIs and HTTP-based communication.
 
+These repository examples reuse the loopback peer from
+[the testing guide](../testing.md). They exercise the real facade and client; the
+peer does not implement user-management business rules.
+
 ```python
-from __future__ import annotations
+from tests import FlextApi, settings, tm, u
 
-from flext_api import FlextApi, FlextApiClient, FlextApiSettings, c, m, p, r
-
-
-class FakeHttpClient(FlextApiClient):
-    """Fake HTTP client that runs without network access."""
-
-    def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        if request.url.endswith("/users") and request.method == c.Api.Method.GET:
-            return r[p.Api.HttpResponse].ok(
-                m.Api.create_response(
-                    status_code=200,
-                    headers={"Content-Type": "application/json"},
-                    body={"users": [{"id": c.ParserBooleanToken.ONE, "name": "Alice"}]},
-                ),
-            )
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(status_code=404, body={"error": "not found"}),
-        )
-
-
-# Rebuild the Pydantic model now that FlextApiSettings is available in the script.
-FakeHttpClient.model_rebuild()
-
-
-class FakeApi(FlextApi):
-    """Fake API facade wired to the fake HTTP client."""
-
-    def __init__(self, settings: FlextApiSettings | None = None) -> None:
-        super().__init__(runtime_settings=settings)
-        self._client = FakeHttpClient(runtime_settings=self.settings)
-
-
-settings = FlextApiSettings(
-    base_url="https://api.example.com",
-    timeout=30.0,
-    default_headers={"User-Agent": "FLEXT-API/0.9.9"},
-)
-api = FakeApi(runtime_settings=settings)
-
-result = api.get("/users", request_kwargs={"params": {"limit": "10"}})
-if result.success:
+with u.Tests.http_server(b'{"users":[{"id":1,"name":"Alice"}]}') as base_url:
+    runtime_settings = settings.clone(
+        Api={
+            "base_url": base_url,
+            "default_headers": {"X-Client": "protocol-example"},
+        },
+    )
+    api = FlextApi(runtime_settings=runtime_settings)
+    result = api.get("/users", request_kwargs={"params": {"limit": "10"}})
+    tm.ok(result.success)
     response = result.unwrap()
-    print(f"Status: {response.status_code}")
-    print(f"Body: {response.body}")
+    tm.that(response.status_code, eq=200)
+    tm.that(response.body, eq={"users": [{"id": 1, "name": "Alice"}]})
 ```
 
 **Key Features:**
@@ -108,39 +85,33 @@ if result.success:
 
 ### HTTP Request/Response Models
 
+Constructing a model validates data. It does not send a request or prove that a
+remote server returned the response.
+
 ```python
-from __future__ import annotations
+from flext_api import c, m
 
-from flext_api import c, m, p, r
-
-# Create HTTP request
 request = m.Api.HttpRequest(
     method=c.Api.Method.POST,
     url="https://api.example.com/users",
     headers={"Content-Type": "application/json"},
     body={"name": "Alice", "email": "alice@example.com"},
 )
-
-# Create a response directly using the model helper
-response = m.Api.create_response(
+response = m.Api.HttpResponse(
     status_code=201,
     headers={"Content-Type": "application/json"},
-    body={
-        "id": c.ParserBooleanToken.ONE,
-        "name": "Alice",
-        "email": "alice@example.com",
-    },
+    body={"id": "1", "name": "Alice", "email": "alice@example.com"},
 )
 
-# Access response data
+print(f"Method: {request.method}")
 print(f"Status: {response.status_code}")
 print(f"Body: {response.body}")
 print(f"Success: {response.success}")
-
-# Wrap it in a Result when returning from a client method
-result = r[p.Api.HttpResponse].ok(response)
-print(f"Result success: {result.success}")
 ```
+
+Actual client calls return `p.Result[p.Api.HttpResponse]`. Inspect both the result
+and the HTTP status. A decoded 404 is a response with `client_error=True`;
+validation, transport, and decoding failures remain failed results.
 
 ## GraphQL Protocol Implementation
 
@@ -191,183 +162,106 @@ This feature is not currently implemented in the public API.
 
 ## Quality Metrics
 
-| Module                            | Coverage | Status | Description              |
-| --------------------------------- | -------- | ------ | ------------------------ |
-| `protocols/http.py`               | 90%      | Stable | HTTP/REST implementation |
-| `protocols/graphql.py`            | —        | N/A    | Not implemented          |
-| `protocols/websocket.py`          | —        | N/A    | Not implemented          |
-| `protocols/sse.py`                | —        | N/A    | Not implemented          |
-| `protocols/storage_backend.py`    | —        | N/A    | Not implemented          |
-| `protocol_stubs/grpc_stub.py`     | —        | N/A    | Not implemented          |
-| `protocol_stubs/protobuf_stub.py` | —        | N/A    | Not implemented          |
+Coverage percentages require a report for the source candidate being reviewed.
+The presence of an example or extension interface does not establish coverage or
+a working transport.
+
+| Public surface                            | Implementation or contract        |
+| ----------------------------------------- | --------------------------------- |
+| `FlextApi`                                | HTTP facade in `api.py`           |
+| `FlextApi.client`                         | HTTP execution in `services/`     |
+| `m.Api.HttpRequest`, `m.Api.HttpResponse` | Validated HTTP models             |
+| `p.Api.Manager`                           | Plugin registry and lifecycle     |
+| `p.Api.Protocol`, `p.Api.Schema`          | Abstract extension contracts      |
+| GraphQL, WebSocket, SSE                   | No concrete public implementation |
+| Storage, gRPC, Protobuf                   | No concrete public implementation |
+
+The collected wire tests are in
+[`test_response_wire_content.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_response_wire_content.py).
+A passing Python suite does not prove execution of this Markdown page. Require the
+collector's actual item identities and setup, call, and teardown outcomes before
+claiming that its examples ran.
 
 ## Usage Examples
 
 ### HTTP API Client
 
+Use the public methods directly. Keep the real `FlextApi` instance and its
+`runtime_settings`; do not replace `request`, assign a substitute client, or
+convert a failed result into `None`.
+
 ```python
-from __future__ import annotations
+from tests import FlextApi, settings, t, tm, u
 
-from flext_api import FlextApi, FlextApiClient, FlextApiSettings, c, m, p, r, t
+user_payload = b'{"id":"123","name":"Alice","email":"alice@example.com"}'
+new_user: t.JsonMapping = {"name": "Bob", "email": "bob@example.com"}
 
+with u.Tests.http_server(user_payload) as base_url:
+    api = FlextApi(
+        runtime_settings=settings.clone(Api={"base_url": base_url}),
+    )
+    get_result = api.get("/users/123")
+    tm.ok(get_result.success)
+    user = get_result.unwrap()
+    tm.that(user.status_code, eq=200)
+    tm.that(
+        user.body,
+        eq={"id": "123", "name": "Alice", "email": "alice@example.com"},
+    )
 
-class FakeHttpClient(FlextApiClient):
-    """Fake HTTP client that runs without network access."""
-
-    def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
-        if request.url.endswith("/users/123") and request.method == c.Api.Method.GET:
-            return r[p.Api.HttpResponse].ok(
-                m.Api.create_response(
-                    status_code=200,
-                    headers={"Content-Type": "application/json"},
-                    body={"id": "123", "name": "Alice", "email": "alice@example.com"},
-                )
-            )
-        if request.url.endswith("/users") and request.method == c.Api.Method.POST:
-            return r[p.Api.HttpResponse].ok(
-                m.Api.create_response(
-                    status_code=201,
-                    headers={"Content-Type": "application/json"},
-                    body={"id": "456", **(request.body or {})},
-                )
-            )
-        return r[p.Api.HttpResponse].ok(
-            m.Api.create_response(status_code=404, body={"error": "not found"})
-        )
-
-
-FakeHttpClient.model_rebuild()
-
-
-class UserApiClient:
-    """Client supporting HTTP operations through the real FLEXT-API facade."""
-
-    def __init__(self, base_url: str = "https://api.example.com") -> None:
-        self.api = FlextApi(
-            runtime_settings=FlextApiSettings(base_url=base_url, timeout=10.0)
-        )
-        # Wire a fake client so the example runs without network access
-        self.api.client = FakeHttpClient(runtime_settings=self.api.settings)
-
-    def get_user(self, user_id: str) -> t.JsonMapping | None:
-        """Get user via REST API."""
-        result = self.api.get(f"/users/{user_id}")
-        return result.unwrap().body if result.success else None
-
-    def create_user(self, user_data: t.JsonMapping) -> t.JsonMapping | None:
-        """Create user via REST API."""
-        result = self.api.post("/users", data=user_data)
-        return result.unwrap().body if result.success else None
-
-
-# Usage
-client = UserApiClient(base_url="https://api.example.com")
-user = client.get_user("123")
-if user:
-    print(f"User: {user['name']} ({user['email']})")
-
-created = client.create_user({"name": "Bob", "email": "bob@example.com"})
-if created:
-    print(f"Created user: {created['name']} ({created['id']})")
+    create_result = api.post("/users", data=new_user)
+    tm.ok(create_result.success)
+    created = create_result.unwrap()
+    tm.that(created.status_code, eq=201)
+    tm.that(created.body, eq=new_user)
 ```
+
+This checks GET and POST over HTTP. The peer echoes the submitted document. An
+identifier generated during user creation belongs to the actual service contract;
+this fixture does not fabricate one.
 
 ### Protocol Plugin System
 
+Use the public `p.Api` namespace for plugin contracts.
+
+| Contract         | Responsibilities                                              |
+| ---------------- | ------------------------------------------------------------- |
+| `p.Api.Plugin`   | Plugin identity, initialization, and shutdown                 |
+| `p.Api.Protocol` | Supported protocols and actual request transmission           |
+| `p.Api.Schema`   | Schema loading and request/response validation                |
+| `p.Api.Manager`  | Load, resolve, list, unload, and shut down registered plugins |
+
+A protocol implementation must perform its declared communication. A schema
+implementation must use a real validator for its declared schema dialect. Returning
+a fixed success or checking only whether keys exist does not establish either
+contract. `load_plugin` receives an implementation of `p.Api.Plugin`; registry
+success alone does not prove that implementation's transport or validator works.
+
+For a loaded plugin, `unload_plugin` propagates a failed shutdown as a failed
+Result and keeps the registry entry. The result preserves the original message,
+code, structured data, exception and traceback. The API does not select recovery
+or emit that failure; the calling service or CLI owns its handling policy. A
+closed logging sink is not used by this failure path. Successful shutdown removes
+the registration. An absent plugin still returns a failed Result.
+
+The following example exercises only an empty registry and its missing-plugin
+failure. It does not claim HTTP transmission or JSON Schema validation.
+
 ```python
-from __future__ import annotations
+from flext_api import p
 
-from collections.abc import Sequence
+manager = p.Api.Manager()
+assert not manager.list_loaded_plugins()
 
-from flext_api import (
-    FlextApiProtocolPluginManager,
-    FlextApiTypesProtocolPlugin,
-    c,
-    p,
-    r,
-    t,
-)
-
-
-class HttpProtocolPlugin(FlextApiTypesProtocolPlugin.Protocol):
-    """Concrete HTTP protocol plugin."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            name="http",
-            version="1.0.0",
-            description="HTTP/REST protocol plugin",
-        )
-
-    def supported_protocols(self) -> Sequence[str]:
-        return ["http", "https"]
-
-    def supports_protocol(self, protocol: str) -> bool:
-        return protocol in self.supported_protocols()
-
-    def send_request(
-        self,
-        request: t.JsonMapping,
-        **kwargs: t.Scalar,
-    ) -> p.Result[t.JsonMapping]:
-        return r[t.JsonMapping].ok(
-            {"status": 200, c.ContextScope.REQUEST: request, "kwargs": kwargs},
-        )
-
-
-class JsonSchemaPlugin(FlextApiTypesProtocolPlugin.Schema):
-    """Concrete JSON schema plugin."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            name="json-schema",
-            version="1.0.0",
-            description="JSON schema validation plugin",
-        )
-
-    def schema_version(self) -> str:
-        return "2020-12"
-
-    def load_schema(self, schema_source: str) -> p.Result[t.JsonValue]:
-        return r[t.JsonValue].ok({"source": schema_source})
-
-    def validate_request(
-        self,
-        request: t.JsonMapping,
-        schema: t.JsonMapping,
-    ) -> p.Result[bool]:
-        return r[bool].ok(value=all(key in request for key in schema))
-
-    def validate_response(
-        self,
-        response: t.JsonMapping,
-        schema: t.JsonMapping,
-    ) -> p.Result[bool]:
-        return r[bool].ok(value=all(key in response for key in schema))
-
-
-manager = FlextApiProtocolPluginManager.Manager()
-
-http_plugin = HttpProtocolPlugin()
-schema_plugin = JsonSchemaPlugin()
-
-load_result = manager.load_plugin(http_plugin)
-assert load_result.success
-
-load_result = manager.load_plugin(schema_plugin)
-assert load_result.success
-
-print(f"Loaded plugins: {manager.list_loaded_plugins()}")
-
-resolved = manager.resolve_plugin("http")
-if resolved.success:
-    plugin = resolved.unwrap()
-    print(f"Resolved plugin: {plugin.name} v{plugin.version}")
+missing = manager.resolve_plugin("not-loaded")
+assert missing.failure
+assert missing.error is not None
 
 shutdown_result = manager.shutdown_all()
 assert shutdown_result.success
 ```
 
-This protocol-based architecture provides a flexible foundation for supporting multiple
-communication patterns while maintaining consistent error handling and type safety
-across all protocols. The public HTTP surface and plugin manager are available today;
-additional protocols can be added through the plugin system.
+HTTP behavior is exercised through the real facade and client. Plugin contracts define
+extension points; each concrete implementation needs its own public runtime proof.
+Do not infer additional protocol support from an interface or a successful registry
+operation.
