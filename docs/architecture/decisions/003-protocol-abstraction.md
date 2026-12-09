@@ -101,6 +101,13 @@ reports successful unloading. This resolves the earlier limitation in the
 [current owner](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/src/flext_api/_protocols/plugin_manager.py),
 which discarded shutdown failure after emitting a warning.
 
+The bulk `shutdown_all` API still attempts every registered plugin. Successful
+shutdowns remove their registrations; failed ones remain registered. Its batch
+result currently names the failed plugins but discards each shutdown's original
+error code, structured data and exception. That aggregation remains a separate
+limitation; the individual unload repair does not establish causal propagation
+for the batch result.
+
 ### HTTP Protocol Facade
 
 The HTTP extension adds an application method and delegates to the existing
