@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from io import StringIO
 from pathlib import Path
+from typing import override
 
 from tests import FlextApi, c, e, m, p, r, settings, tm, u
 
@@ -150,6 +151,7 @@ class TestsFlextApiSmoke:
             """Own a real directory until resource shutdown completes."""
 
             @staticmethod
+            @override
             def initialize() -> p.Result[bool]:
                 """Create the plugin resource.
 
@@ -161,6 +163,7 @@ class TestsFlextApiSmoke:
                 return r[bool].ok(value=True)
 
             @staticmethod
+            @override
             def shutdown() -> p.Result[bool]:
                 """Remove the resource while preserving any native failure.
 

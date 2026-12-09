@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from tests import c, m, p, r, tm, u
 
@@ -37,6 +37,7 @@ class TestsFlextApiPluginManager:
             """Plugin whose shutdown removes its physical receipt."""
 
             @staticmethod
+            @override
             def shutdown() -> p.Result[bool]:
                 """Remove the receipt while retaining an actual filesystem failure.
 

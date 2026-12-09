@@ -6,7 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import MutableMapping, Sequence
 from typing import TYPE_CHECKING
 
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 class FlextApiProtocolPluginManager:
     """Plugin manager shard for ``p.Api``."""
 
-    class Manager(ABC):
+    class Manager:
         """Plugin manager for discovery, loading, and lifecycle management."""
 
         _loaded_plugins: MutableMapping[str, FlextApiTypesProtocolPlugin.Plugin]
