@@ -124,9 +124,9 @@ class FlextApiProtocolPluginManager:
             if plugin_name not in self._loaded_plugins:
                 return r[bool].fail(f"Plugin '{plugin_name}' not loaded")
             plugin = self._loaded_plugins[plugin_name]
-            shutdown = plugin.shutdown()
-            if shutdown.failure:
-                u.error(shutdown, plugin=plugin_name)
+            shutdown_result = plugin.shutdown()
+            if shutdown_result.failure:
+                return r[bool].from_failure(shutdown_result)
             del self._loaded_plugins[plugin_name]
             self.logger.info("Unloaded plugin: %s", plugin_name)
             return r[bool].ok(value=True)

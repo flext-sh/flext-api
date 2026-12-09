@@ -1,4 +1,4 @@
-"""Public plugin cleanup preserves recovery and native causal diagnostics.
+"""Public plugin cleanup preserves failure and native causal diagnostics.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -29,7 +29,7 @@ class TestsFlextApiPluginManager:
     def test_unload_preserves_shutdown_failure_and_emission_outcome(
         tmp_path: Path, *, missing_receipt: bool, closed_sink: bool
     ) -> None:
-        """Recover cleanup failure once; a failed emitter never reports success."""
+        """Propagate cleanup failures without selecting emission or recovery."""
         receipt = tmp_path / "plugin.receipt"
         failures: list[tuple[p.Result[bool], TracebackType | None]] = []
 
@@ -75,30 +75,24 @@ class TestsFlextApiPluginManager:
             receipt.unlink()
         if closed_sink:
             stream.close()
-            with u.Tests.raises(FileNotFoundError) as caught:
-                manager.unload_plugin(plugin.name)
-            tm.ok(caught.value is failures[0][0].exception)
-            tm.ok(tm.ok(manager.resolve_plugin(plugin.name)) is plugin)
-        else:
-            tm.ok(manager.unload_plugin(plugin.name))
-            tm.that(manager.list_loaded_plugins(), eq=[])
+        result = manager.unload_plugin(plugin.name)
         tm.fail(receipt.exists())
-        tm.that(len(observed), eq=int(missing_receipt))
-        if not missing_receipt:
+        tm.that(observed, empty=True)
+        tm.that(failures, len=int(missing_receipt))
+        if not closed_sink:
             tm.that(stream.getvalue(), eq="")
+        if not missing_receipt:
+            tm.that(tm.ok(result), eq=True)
+            tm.that(manager.list_loaded_plugins(), eq=[])
             return
+        tm.fail(result)
+        tm.ok(tm.ok(manager.resolve_plugin(plugin.name)) is plugin)
+        tm.that(manager.list_loaded_plugins(), eq=[plugin.name])
         failure, original_traceback = failures[0]
-        record = observed[0]
         original = tm.instance(failure.exception, FileNotFoundError)
-        tm.that(record.level, eq=c.LogLevel.ERROR.lower())
-        tm.that(record.message, eq=failure.error)
-        tm.that(record.context["plugin"], eq=plugin.name)
-        tm.that(record.context["error_code"], eq=failure.error_code)
-        tm.that(record.context["error_data"], eq=failure.error_data)
-        tm.ok(record.exception is original)
+        tm.that(result.error, eq=failure.error)
+        tm.that(result.error_code, eq=failure.error_code)
+        tm.that(result.error_data, eq=failure.error_data)
+        tm.ok(result.exception is original)
         tm.that(original_traceback, none=False)
-        if closed_sink:
-            tm.that(original.__context__, is_=ValueError)
-        else:
-            tm.ok(original.__traceback__ is original_traceback)
-            tm.that(stream.getvalue(), has=tm.not_none(failure.error))
+        tm.ok(original.__traceback__ is original_traceback)

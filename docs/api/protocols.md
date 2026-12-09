@@ -236,12 +236,12 @@ a fixed success or checking only whether keys exist does not establish either
 contract. `load_plugin` receives an implementation of `p.Api.Plugin`; registry
 success alone does not prove that implementation's transport or validator works.
 
-For a loaded plugin, `unload_plugin` recovers a failed shutdown by emitting one
-ERROR through Core and removing the registry entry. The event preserves the
-failure's message, code, data and original exception with its traceback. Failure
-of the selected emitter escapes before registry removal; Core preserves the causal
-exception. An absent plugin still returns a failed Result. This recovery requires
-Core's native FailureLike-aware logging contract.
+For a loaded plugin, `unload_plugin` propagates a failed shutdown as a failed
+Result and keeps the registry entry. The result preserves the original message,
+code, structured data, exception and traceback. The API does not select recovery
+or emit that failure; the calling service or CLI owns its handling policy. A
+closed logging sink is not used by this failure path. Successful shutdown removes
+the registration. An absent plugin still returns a failed Result.
 
 The following example exercises only an empty registry and its missing-plugin
 failure. It does not claim HTTP transmission or JSON Schema validation.
