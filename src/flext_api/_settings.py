@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
-from flext_core import FlextSettings, t
+from flext_core import SettingsConfigDict, FlextSettings, t
 from flext_web import m
 
 
@@ -30,7 +30,7 @@ class FlextApiSettings(FlextSettings):
     All project fields live under ``settings.Api.*``.
     """
 
-    model_config = m.SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_prefix="FLEXT_API_",
         env_nested_delimiter="__",
         extra="ignore",
