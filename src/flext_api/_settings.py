@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
-from flext_core import SettingsConfigDict, FlextSettings, t
+from flext_core import u, FlextSettings, t
 from flext_web import m
 
 
