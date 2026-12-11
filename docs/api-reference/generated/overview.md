@@ -18,14 +18,13 @@
   Servers, Topic :: Software Development :: Libraries :: Python Modules, Typing :: Typed
 - Project class: `domain`
 - Keywords: `enterprise`, `fastapi`, `flext`, `http`, `rest`, `typed`
-- Main facades: `FlextApi`, `FlextApiCli`, `FlextApiConfig`, `FlextApiConfigNamespace`,
-  `FlextApiConstants`, `FlextApiModels`, `FlextApiModelsConfig`, `FlextApiProtocols` (+6
-  more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextApi`, `FlextApiCli`, `FlextApiConfig`,
-  `FlextApiConfigNamespace`, `FlextApiConstants`, `FlextApiModels`,
-  `FlextApiModelsConfig`, `FlextApiProtocols`, `FlextApiProtocolsTransports`,
-  `FlextApiServiceBase` (+14 more)
+- Main facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiSettings`, `FlextApi`,
+  `FlextApiServiceBase`, `FlextApiCli`, `FlextApiConfigNamespace`, `FlextApiConstants`
+  (+6 more)
+- Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
+- Public symbol exports: `FlextApiVersion`, `FlextApiConfig`, `config`,
+  `FlextApiSettings`, `settings`, `FlextApi`, `FlextApiServiceBase`, `FlextApiCli`,
+  `main`, `FlextApiConfigNamespace` (+7 more)
 - Exported module shortcuts: `api`
 - Generated module pages: `9`
 

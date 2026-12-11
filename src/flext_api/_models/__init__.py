@@ -19,7 +19,14 @@ if TYPE_CHECKING:
     from flext_api._models.webhook import FlextApiModelsWebhook
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiModelsConfig": ".config",
+    "FlextApiModelsRequest": ".request",
+    "FlextApiModelsResponse": ".response",
+    "FlextApiModelsStorage": ".storage",
+    "FlextApiModelsWebhook": ".webhook",
+}
+__all__ = (
     "FlextApiModelsConfig",
     "FlextApiModelsRequest",
     "FlextApiModelsResponse",
@@ -27,22 +34,4 @@ __all__: tuple[str, ...] = (
     "FlextApiModelsWebhook",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiModelsConfig": ".config",
-        "FlextApiModelsRequest": ".request",
-        "FlextApiModelsResponse": ".response",
-        "FlextApiModelsStorage": ".storage",
-        "FlextApiModelsWebhook": ".webhook",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextApiModelsConfig",
-        "FlextApiModelsRequest",
-        "FlextApiModelsResponse",
-        "FlextApiModelsStorage",
-        "FlextApiModelsWebhook",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
