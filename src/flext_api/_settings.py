@@ -22,6 +22,7 @@ from typing import Annotated
 
 from flext_core import FlextSettings, t
 from flext_web import m
+from pydantic_settings import SettingsConfigDict
 
 
 class FlextApiSettings(FlextSettings):
@@ -30,7 +31,7 @@ class FlextApiSettings(FlextSettings):
     All project fields live under ``settings.Api.*``.
     """
 
-    model_config = m.SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_prefix="FLEXT_API_",
         env_nested_delimiter="__",
         extra="ignore",
