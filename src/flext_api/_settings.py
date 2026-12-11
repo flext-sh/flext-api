@@ -20,8 +20,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
-from flext_core import u, FlextSettings, t
+from flext_core import FlextSettings, t
 from flext_web import m
+from pydantic_settings import SettingsConfigDict
 
 
 class FlextApiSettings(FlextSettings):
