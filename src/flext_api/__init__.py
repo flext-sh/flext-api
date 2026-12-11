@@ -33,18 +33,7 @@ if TYPE_CHECKING:
     from flext_api.config_namespace import FlextApiConfigNamespace
     from flext_api.constants import FlextApiConstants, c
     from flext_api.models import FlextApiModels, FlextApiModelsConfig, m
-    from flext_api.protocols import (
-        FlextApiProtocols,
-        FlextApiProtocolsTransports,
-        HttpxAsyncClient,
-        HttpxClient,
-        HttpxHTTPError,
-        HttpxHTTPStatusError,
-        HttpxRequestError,
-        HttpxResponse,
-        HttpxTimeoutException,
-        p,
-    )
+    from flext_api.protocols import FlextApiProtocols, FlextApiProtocolsTransports, p
     from flext_api.typings import FlextApiTypes, t
     from flext_api.utilities import FlextApiUtilities, u
 
@@ -64,13 +53,6 @@ __all__: tuple[str, ...] = (
     "FlextApiTypes",
     "FlextApiUtilities",
     "FlextApiVersion",
-    "HttpxAsyncClient",
-    "HttpxClient",
-    "HttpxHTTPError",
-    "HttpxHTTPStatusError",
-    "HttpxRequestError",
-    "HttpxResponse",
-    "HttpxTimeoutException",
     "__author__",
     "__author_email__",
     "__description__",
@@ -114,13 +96,6 @@ install_lazy_exports(
         "FlextApiTypes": ".typings",
         "FlextApiUtilities": ".utilities",
         "FlextApiVersion": ".__version__",
-        "HttpxAsyncClient": ".protocols",
-        "HttpxClient": ".protocols",
-        "HttpxHTTPError": ".protocols",
-        "HttpxHTTPStatusError": ".protocols",
-        "HttpxRequestError": ".protocols",
-        "HttpxResponse": ".protocols",
-        "HttpxTimeoutException": ".protocols",
         "__author__": ".__version__",
         "__author_email__": ".__version__",
         "__description__": ".__version__",
