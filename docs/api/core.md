@@ -27,10 +27,10 @@ surface of `flext-api`.
 
 ### FlextApiClient - Main HTTP Client
 
-`FlextApi.client` exposes the low-level `FlextApiClient`. It is bound to typed settings and
-executes validated `m.Api.HttpRequest` instances through `request(...)`. It does not
-expose `get/post/put/delete/patch` directly; those methods live on the `FlextApi`
-facade.
+`FlextApi.client` exposes the low-level `FlextApiClient`. It is bound to typed
+settings and executes validated `m.Api.HttpRequest` instances through
+`request(...)`. It does not expose `get/post/put/delete/patch` directly; those
+methods live on the `FlextApi` facade.
 
 ```python
 from __future__ import annotations

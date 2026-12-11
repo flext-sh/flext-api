@@ -17,24 +17,15 @@ if TYPE_CHECKING:
     from flext_api._typings.transport import FlextApiTypingsTransport
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiTypingsBase": ".base",
+    "FlextApiTypingsSerialization": ".serialization",
+    "FlextApiTypingsTransport": ".transport",
+}
+__all__ = (
     "FlextApiTypingsBase",
     "FlextApiTypingsSerialization",
     "FlextApiTypingsTransport",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiTypingsBase": ".base",
-        "FlextApiTypingsSerialization": ".serialization",
-        "FlextApiTypingsTransport": ".transport",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextApiTypingsBase",
-        "FlextApiTypingsSerialization",
-        "FlextApiTypingsTransport",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

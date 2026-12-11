@@ -30,7 +30,25 @@ if TYPE_CHECKING:
     from flext_api._protocols.webhook import FlextApiProtocolsWebhook
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiProtocolPluginManager": ".plugin_manager",
+    "FlextApiProtocolPlugins": ".plugins",
+    "FlextApiProtocolsBaseStorage": ".base_storage",
+    "FlextApiProtocolsConfig": ".config",
+    "FlextApiProtocolsGrpc": ".base_grpc",
+    "FlextApiProtocolsHttpClient": ".base_http",
+    "FlextApiProtocolsRequest": ".request",
+    "FlextApiProtocolsResources": ".base_resources",
+    "FlextApiProtocolsResponse": ".response",
+    "FlextApiProtocolsSerialization": ".serialization",
+    "FlextApiProtocolsSerializer": ".base_serialization",
+    "FlextApiProtocolsStorage": ".storage",
+    "FlextApiProtocolsTransport": ".base_transport",
+    "FlextApiProtocolsTransports": ".transports",
+    "FlextApiProtocolsWebhook": ".webhook",
+    "FlextApiTypesProtocolPlugin": ".plugin_types",
+}
+__all__ = (
     "FlextApiProtocolPluginManager",
     "FlextApiProtocolPlugins",
     "FlextApiProtocolsBaseStorage",
@@ -49,44 +67,4 @@ __all__: tuple[str, ...] = (
     "FlextApiTypesProtocolPlugin",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiProtocolPluginManager": ".plugin_manager",
-        "FlextApiProtocolPlugins": ".plugins",
-        "FlextApiProtocolsBaseStorage": ".base_storage",
-        "FlextApiProtocolsConfig": ".config",
-        "FlextApiProtocolsGrpc": ".base_grpc",
-        "FlextApiProtocolsHttpClient": ".base_http",
-        "FlextApiProtocolsRequest": ".request",
-        "FlextApiProtocolsResources": ".base_resources",
-        "FlextApiProtocolsResponse": ".response",
-        "FlextApiProtocolsSerialization": ".serialization",
-        "FlextApiProtocolsSerializer": ".base_serialization",
-        "FlextApiProtocolsStorage": ".storage",
-        "FlextApiProtocolsTransport": ".base_transport",
-        "FlextApiProtocolsTransports": ".transports",
-        "FlextApiProtocolsWebhook": ".webhook",
-        "FlextApiTypesProtocolPlugin": ".plugin_types",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextApiProtocolPluginManager",
-        "FlextApiProtocolPlugins",
-        "FlextApiProtocolsBaseStorage",
-        "FlextApiProtocolsConfig",
-        "FlextApiProtocolsGrpc",
-        "FlextApiProtocolsHttpClient",
-        "FlextApiProtocolsRequest",
-        "FlextApiProtocolsResources",
-        "FlextApiProtocolsResponse",
-        "FlextApiProtocolsSerialization",
-        "FlextApiProtocolsSerializer",
-        "FlextApiProtocolsStorage",
-        "FlextApiProtocolsTransport",
-        "FlextApiProtocolsTransports",
-        "FlextApiProtocolsWebhook",
-        "FlextApiTypesProtocolPlugin",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
