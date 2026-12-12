@@ -3,7 +3,7 @@
 HTTP configuration using FlextSettings with env var support (``FLEXT_API_`` prefix).
 100% GENERIC - no domain coupling. Single responsibility.
 
-Layer-0: imports only stdlib + ``pydantic_settings`` + ``FlextSettings``
+Layer-0: imports only stdlib + ``FlextSettingsConfig`` + ``FlextSettings``
 / ``m`` / ``u`` facades. The universal runtime
 fields (``debug``/``trace``/``log_level``/``timezone``/``async_logging``) come from
 ``FlextSettings`` by MRO and are NOT redeclared here. Every project field lives
@@ -20,9 +20,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
-from flext_core import FlextSettings, t
+from flext_core import FlextSettings, FlextSettingsConfig, t
 from flext_web import m
-from pydantic_settings import SettingsConfigDict
 
 
 class FlextApiSettings(FlextSettings):
@@ -31,7 +30,7 @@ class FlextApiSettings(FlextSettings):
     All project fields live under ``settings.Api.*``.
     """
 
-    model_config = SettingsConfigDict(
+    model_config = FlextSettingsConfig.SettingsConfigDict(
         env_prefix="FLEXT_API_",
         env_nested_delimiter="__",
         extra="ignore",
