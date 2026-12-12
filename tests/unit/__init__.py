@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from tests.unit.test_model_contract import TestsFlextApiModelContract
 
 
-__all__: tuple[str, ...] = ("TestsFlextApiModelContract",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextApiModelContract": ".test_model_contract",
+}
+__all__ = ("TestsFlextApiModelContract",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"TestsFlextApiModelContract": ".test_model_contract"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

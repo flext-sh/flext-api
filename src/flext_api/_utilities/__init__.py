@@ -17,24 +17,15 @@ if TYPE_CHECKING:
     from flext_api._utilities.transport import FlextApiUtilitiesTransport
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiUtilitiesRequestUtils": ".request_utils",
+    "FlextApiUtilitiesSerializers": ".serializers",
+    "FlextApiUtilitiesTransport": ".transport",
+}
+__all__ = (
     "FlextApiUtilitiesRequestUtils",
     "FlextApiUtilitiesSerializers",
     "FlextApiUtilitiesTransport",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiUtilitiesRequestUtils": ".request_utils",
-        "FlextApiUtilitiesSerializers": ".serializers",
-        "FlextApiUtilitiesTransport": ".transport",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextApiUtilitiesRequestUtils",
-        "FlextApiUtilitiesSerializers",
-        "FlextApiUtilitiesTransport",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

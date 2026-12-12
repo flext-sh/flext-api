@@ -18,27 +18,17 @@ if TYPE_CHECKING:
     from flext_api._constants.config import FlextApiConstantsConfig
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiConstantsApi": ".api",
+    "FlextApiConstantsConfig": ".config",
+    "FlextApiConstantsEnums": ".api_enums",
+    "FlextApiConstantsValues": ".api_values",
+}
+__all__ = (
     "FlextApiConstantsApi",
     "FlextApiConstantsConfig",
     "FlextApiConstantsEnums",
     "FlextApiConstantsValues",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiConstantsApi": ".api",
-        "FlextApiConstantsConfig": ".config",
-        "FlextApiConstantsEnums": ".api_enums",
-        "FlextApiConstantsValues": ".api_values",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextApiConstantsApi",
-        "FlextApiConstantsConfig",
-        "FlextApiConstantsEnums",
-        "FlextApiConstantsValues",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -211,7 +211,7 @@ service require that service's real settings and endpoints.
 | Metric                 | Status      | Details                                     |
 | ---------------------- | ----------- | ------------------------------------------- |
 | **Core Functionality** | Complete    | HTTP client facade and settings implemented |
-| **Test Coverage**      | In progress | Public model/facade and loopback HTTP tests   |
+| **Test Coverage**      | In progress | Public model/facade and loopback HTTP tests |
 | **Type Safety**        | Strict      | FLEXT patterns and Pydantic v2 models       |
 | **Code Quality**       | In progress | Ruff / Pyrefly gates via `make check`       |
 | **FLEXT Integration**  | Active      | Full flext-core facade integration          |

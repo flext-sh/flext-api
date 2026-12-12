@@ -18,21 +18,17 @@ if TYPE_CHECKING:
     from flext_api.services._services.request import FlextApiClientRequest
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextApiClientAsyncRequest": ".async_request",
+    "FlextApiClientBaseRequest": ".base_request",
+    "FlextApiClientCodec": ".codec",
+    "FlextApiClientRequest": ".request",
+}
+__all__ = (
     "FlextApiClientAsyncRequest",
     "FlextApiClientBaseRequest",
     "FlextApiClientCodec",
     "FlextApiClientRequest",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextApiClientAsyncRequest": ".async_request",
-        "FlextApiClientBaseRequest": ".base_request",
-        "FlextApiClientCodec": ".codec",
-        "FlextApiClientRequest": ".request",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
