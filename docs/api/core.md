@@ -95,7 +95,9 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
+api = FlextApi(
+    runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"})
+)
 
 result: p.Result[p.Api.HttpResponse] = api.get(
     "/users",
@@ -122,7 +124,9 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
+api = FlextApi(
+    runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"})
+)
 
 result: p.Result[p.Api.HttpResponse] = api.get("/users")
 
@@ -138,7 +142,9 @@ from __future__ import annotations
 
 from flext_api import FlextApi, FlextApiSettings, p
 
-api = FlextApi(runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"}))
+api = FlextApi(
+    runtime_settings=FlextApiSettings(Api={"base_url": "https://api.example.com"})
+)
 
 post_result: p.Result[p.Api.HttpResponse] = api.post(
     "/users",
@@ -181,7 +187,9 @@ settings = FlextApiSettings(
 # Typed namespace constructor
 settings_typed = FlextApiSettings(
     Api=FlextApiSettings.ApiSettings(
-        base_url="https://api.example.com", timeout=30.0, max_retries=3,
+        base_url="https://api.example.com",
+        timeout=30.0,
+        max_retries=3,
     ),
 )
 
@@ -206,7 +214,9 @@ class MyApiConfig(FlextApiSettings):
     custom_setting: str = m.Field(default="default_value")
 
 
-config = MyApiConfig(Api={"base_url": "https://api.example.com"}, custom_setting="custom")
+config = MyApiConfig(
+    Api={"base_url": "https://api.example.com"}, custom_setting="custom"
+)
 tm.that(config.custom_setting, eq="custom")
 tm.that(config.Api.base_url, eq="https://api.example.com")
 ```
