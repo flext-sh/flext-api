@@ -15,7 +15,24 @@ if TYPE_CHECKING:
     from flext_api import api, c, config, d, e, h, m, main, p, r, s, settings, t, u, x
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "api": "flext_api",
+    "c": "flext_api",
+    "config": "flext_api",
+    "d": "flext_api",
+    "e": "flext_api",
+    "h": "flext_api",
+    "m": "flext_api",
+    "main": "flext_api",
+    "p": "flext_api",
+    "r": "flext_api",
+    "s": "flext_api",
+    "settings": "flext_api",
+    "t": "flext_api",
+    "u": "flext_api",
+    "x": "flext_api",
+}
+__all__ = (
     "api",
     "c",
     "config",
@@ -33,25 +50,4 @@ __all__: tuple[str, ...] = (
     "x",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "api": "flext_api",
-        "c": "flext_api",
-        "config": "flext_api",
-        "d": "flext_api",
-        "e": "flext_api",
-        "h": "flext_api",
-        "m": "flext_api",
-        "main": "flext_api",
-        "p": "flext_api",
-        "r": "flext_api",
-        "s": "flext_api",
-        "settings": "flext_api",
-        "t": "flext_api",
-        "u": "flext_api",
-        "x": "flext_api",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
