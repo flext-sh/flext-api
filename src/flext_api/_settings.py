@@ -22,7 +22,6 @@ from typing import Annotated
 
 from flext_core import FlextSettings, FlextSettingsConfig, t
 from flext_web import m
-from pydantic_settings import SettingsConfigDict
 
 
 class FlextApiSettings(FlextSettings):
