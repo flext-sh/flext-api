@@ -71,8 +71,12 @@ class FlextApiClientCodec:
         """
         json_result = u.Cli.json_loads(response.content)
         if json_result.failure:
-            return r[t.Api.ResponseBody].from_failure(json_result).map_error(
-                lambda error: f"JSON deserialization failed: {error}",
+            return (
+                r[t.Api.ResponseBody]
+                .from_failure(json_result)
+                .map_error(
+                    lambda error: f"JSON deserialization failed: {error}",
+                )
             )
         try:
             validated: p.Result[t.Api.ResponseBody] = u.validate_value(
