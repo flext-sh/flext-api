@@ -16,6 +16,7 @@ sourced from code and docstrings.
 - [Getting started](getting-started.md)
 - [Http client](http-client.md)
 - [Implementation_status](implementation_status.md)
+- [Lazy adapter pattern](lazy-adapter-pattern.md)
 - [Make commands](make-commands.md)
 - [Migration to v0.13.0](migration-to-v0.13.0.md)
 - [Onboarding](onboarding.md)
