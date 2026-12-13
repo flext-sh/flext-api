@@ -8,11 +8,19 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from tests import c, m, t, tm, u
+from flext_web import FlextWebModels
+
+from tests import FlextApiModels, c, m, t, tm, u
 
 
 class TestsFlextApiModelContract:
     """Shared model contract tests for sync and async client test suites."""
+
+    @staticmethod
+    def test_web_namespace_keeps_its_identity_and_boundary() -> None:
+        """Web retains its identity and stays separate from Api."""
+        tm.that(FlextApiModels.Web is FlextWebModels.Web, truth=True)
+        tm.that(issubclass(FlextApiModels.Api, FlextWebModels.Web), truth=False)
 
     # ---- HttpRequest model contract -------------------------------------
 
