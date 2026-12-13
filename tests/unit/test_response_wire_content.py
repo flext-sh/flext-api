@@ -6,13 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
-from typing import cast
-
-from tests import FlextApi, c, m, settings, tm
 from tests import FlextApi, c, m, settings, t, tm, u
 
 
@@ -58,18 +51,6 @@ class TestsFlextApiResponseWireContent:
         tm.ok(result.success)
         tm.that(result.value.status_code, eq=204)
         tm.that(result.value.content, eq=b"")
-
-    def test_malformed_json_returns_a_failed_result(self) -> None:
-        """A real HTTP JSON failure keeps its native decoder cause and traceback."""
-        seen: list[str] = []
-        with self._server(b"{", seen) as base_url:
-            api = FlextApi(
-                runtime_settings=settings.clone(Api={"base_url": base_url}),
-            )
-            result = api.request(m.Api.HttpRequest(url=f"{base_url}/invalid-json"))
-
-        tm.fail(result, starts="JSON deserialization failed: ")
-        tm.that(seen, eq=["/invalid-json"])
         tm.that(result.value.headers, lacks="content-length")
 
     @c.Tests.MARK.parametrize(
@@ -180,15 +161,20 @@ class TestsFlextApiResponseWireContent:
         )
         tm.that(headers["x-override"], eq=request_headers["X-Override"])
 
+    @c.Tests.MARK.parametrize("entry", ["get", "request"])
     @staticmethod
-    def test_malformed_json_returns_a_failed_result() -> None:
+    def test_malformed_json_returns_a_failed_result(entry: str) -> None:
         """A real HTTP response with invalid JSON fails at the public decoder."""
         seen: list[m.Api.HttpRequest] = []
         with u.Tests.http_server(b"{", seen) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(Api={"base_url": base_url}),
             )
-            result = api.get("/invalid-json")
+            result = (
+                api.get("/invalid-json")
+                if entry == "get"
+                else api.request(m.Api.HttpRequest(url=f"{base_url}/invalid-json"))
+            )
 
         tm.ok(result.failure)
         tm.that(result.error, has="JSON deserialization")
