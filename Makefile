@@ -813,7 +813,7 @@ VERB_ARGUMENTS_check-full :=
 VERB_DESCRIPTION_lints := Read-only fast format, lint and type check of this repository (Ruff format check, Ruff lint and Pyrefly) without convergence, generation or tests.
 VERB_ARGUMENTS_lints :=
 
-VERB_DESCRIPTION_tests := Run native incremental tests through the persistent Testmon selection; TESTS="path-or-node-id ..." runs exactly that selection inside the test root, slow-marked items included, under the same per-test and run budgets.
+VERB_DESCRIPTION_tests := Run native incremental tests through the persistent Testmon selection; TESTS="<path-or-node-id> ..." runs exactly that selection inside the test root, slow-marked items included, under the same per-test and run budgets.
 VERB_ARGUMENTS_tests := TESTS
 
 VERB_DESCRIPTION_tests-full := Run the complete selected inventory once and record it in Testmon.
@@ -1273,7 +1273,7 @@ override CHECK_CONVERGE_MAX_PASSES := 5
 # CHECK_CONVERGE_PROJECTS=". $(WORKSPACE_SUBPROJECTS)".
 CHECK_CONVERGE_PROJECTS ?= .
 _builtin_check_all: _builtin_require_environment
-	@$(if $(CHECK_PROFILE),FLEXT_INFRA_PROFILE=$(CHECK_PROFILE) ,)$(if $(filter C,$(CI)),CI=C )FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/check/route.pstats" $(PROJECT_FLEXT_INFRA) workspace check --repository-root "$(PROJECT_ROOT)"$(if $(CHECK_PHASE), --phase "$$CHECK_PHASE")
+	@$(if $(CHECK_PROFILE),FLEXT_INFRA_PROFILE=$(CHECK_PROFILE) ,)$(if $(filter C,$(CI)),CI=C )FLEXT_INFRA_PROFILE_OUTPUT="$(PROJECT_ROOT)/.reports/check/route.pstats" $(PROJECT_FLEXT_INFRA) workspace check --repository-root "$(PROJECT_ROOT)"$(if $(CHECK_PHASE), --phase "$$CHECK_PHASE")$(if $(filter Y C,$(CI)), --scope self)
 
 _builtin_converge_all: _builtin_require_environment
 	@snapshot() ( \
