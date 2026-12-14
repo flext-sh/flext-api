@@ -10,11 +10,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import override
+from typing import TYPE_CHECKING, override
 
 from flext_core import FlextService
 
-from flext_api import FlextApiSettings, m, p
+import flext_api
+from flext_api import FlextApiSettings
+
+if TYPE_CHECKING:
+    from flext_api import p
 
 
 class FlextApiServiceBase[TDomainResult](
@@ -43,7 +47,7 @@ class FlextApiServiceBase[TDomainResult](
     @classmethod
     def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
         """Return runtime bootstrap options for API services."""
-        return m.RuntimeBootstrapOptions(settings_type=FlextApiSettings)
+        return flext_api.m.RuntimeBootstrapOptions(settings_type=FlextApiSettings)
 
 
 s = FlextApiServiceBase
