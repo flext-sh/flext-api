@@ -193,10 +193,10 @@ needed.
 
 ```bash
 # Run the native quality gates
-make check
+ai-hub run -- make check
 
 # Run the collected flext-api test suite
-make tests
+ai-hub run -- make tests
 ```
 
 The Python suite exercises the public models, facade, and controlled loopback HTTP
