@@ -150,8 +150,8 @@ service with those contracts; this generic HTTP library does not own them.
 Use the canonical Make entrypoints from the declared repository context:
 
 ```bash
-make check
-make tests
+ai-hub run -- make check
+ai-hub run -- make tests
 ```
 
 `make tests` selects the applicable test inventory through the native runner.

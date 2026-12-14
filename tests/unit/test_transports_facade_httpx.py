@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import httpx
 
-from tests import tm, u
+import tests
 
 
 class TestsFlextApiHttpxContracts:
@@ -17,24 +17,28 @@ class TestsFlextApiHttpxContracts:
     @staticmethod
     def test_client_primitives_are_the_owner_types() -> None:
         """Client factories and response type are the httpx owner types."""
-        tm.ok(u.Api.HttpxClient is httpx.Client)
-        tm.ok(u.Api.HttpxAsyncClient is httpx.AsyncClient)
-        tm.ok(u.Api.HttpxResponse is httpx.Response)
+        tests.tm.ok(tests.u.Api.transport().nodes.Client is httpx.Client)
+        tests.tm.ok(tests.u.Api.transport().nodes.AsyncClient is httpx.AsyncClient)
+        tests.tm.ok(tests.u.Api.transport().nodes.Response is httpx.Response)
 
     @staticmethod
     def test_exception_primitives_are_the_owner_types() -> None:
         """Exception types match the httpx owner for consumer except clauses."""
-        tm.ok(u.Api.HttpxHTTPError is httpx.HTTPError)
-        tm.ok(u.Api.HttpxHTTPStatusError is httpx.HTTPStatusError)
-        tm.ok(u.Api.HttpxRequestError is httpx.RequestError)
-        tm.ok(u.Api.HttpxTimeoutException is httpx.TimeoutException)
+        tests.tm.ok(tests.u.Api.transport().nodes.HTTPError is httpx.HTTPError)
+        tests.tm.ok(
+            tests.u.Api.transport().nodes.HTTPStatusError is httpx.HTTPStatusError
+        )
+        tests.tm.ok(tests.u.Api.transport().nodes.RequestError is httpx.RequestError)
+        tests.tm.ok(
+            tests.u.Api.transport().nodes.TimeoutException is httpx.TimeoutException
+        )
 
     @staticmethod
     def test_client_constructs_through_the_public_contract() -> None:
         """A real client constructs and closes through the owner type."""
-        client = u.Api.HttpxClient(timeout=2.0)
+        client = tests.u.Api.transport().nodes.Client(timeout=2.0)
         try:
-            tm.fail(client.is_closed)
+            tests.tm.fail(client.is_closed)
         finally:
             client.close()
-        tm.ok(client.is_closed)
+        tests.tm.ok(client.is_closed)

@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from flext_api.constants import FlextApiConstants, c
     from flext_api.models import FlextApiModels, FlextApiModelsConfig, m
     from flext_api.protocols import FlextApiProtocols, FlextApiProtocolsTransports, p
+    from flext_api.transport import FlextApiTransport
     from flext_api.typings import FlextApiTypes, t
     from flext_api.utilities import FlextApiUtilities, u
 
@@ -50,6 +51,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApiProtocolsTransports": ".protocols",
     "FlextApiServiceBase": ".base",
     "FlextApiSettings": "._settings",
+    "FlextApiTransport": ".transport",
     "FlextApiTypes": ".typings",
     "FlextApiUtilities": ".utilities",
     "FlextApiVersion": ".__version__",
@@ -89,6 +91,7 @@ __all__ = (
     "FlextApiProtocolsTransports",
     "FlextApiServiceBase",
     "FlextApiSettings",
+    "FlextApiTransport",
     "FlextApiTypes",
     "FlextApiUtilities",
     "FlextApiVersion",

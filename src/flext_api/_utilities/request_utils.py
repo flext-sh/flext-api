@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
 
-from flext_api import c, m, p, r, t
+import flext_web
+
+import flext_api
+from flext_api import p, t
 
 
 class FlextApiUtilitiesRequestUtils:
@@ -30,11 +33,15 @@ class FlextApiUtilitiesRequestUtils:
             """
             try:
                 timeout_float = float(timeout_value)
-            except c.EXC_TYPE_VALIDATION:
-                return r[float].fail(f"Invalid timeout value: {timeout_value}")
+            except flext_api.c.EXC_TYPE_VALIDATION:
+                return flext_api.r[float].fail(
+                    f"Invalid timeout value: {timeout_value}"
+                )
             if timeout_float <= 0:
-                return r[float].fail("Invalid timeout value: must be positive")
-            return r[float].ok(timeout_float)
+                return flext_api.r[float].fail(
+                    "Invalid timeout value: must be positive"
+                )
+            return flext_api.r[float].ok(timeout_float)
 
         @staticmethod
         def extract_body_from_kwargs(
@@ -52,16 +59,20 @@ class FlextApiUtilitiesRequestUtils:
 
             """
             if data is not None:
-                return r[t.Api.RequestBody].ok(data)
+                return flext_api.r[t.Api.RequestBody].ok(data)
             if kwargs is not None and "data" in kwargs and kwargs["data"] is not None:
-                return r[t.Api.RequestBody].ok(
-                    t.Api.REQUEST_BODY_ADAPTER.validate_python(kwargs["data"]),
+                return flext_api.r[t.Api.RequestBody].ok(
+                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                        kwargs["data"]
+                    ),
                 )
             if kwargs is not None and "json" in kwargs and kwargs["json"] is not None:
-                return r[t.Api.RequestBody].ok(
-                    t.Api.REQUEST_BODY_ADAPTER.validate_python(kwargs["json"]),
+                return flext_api.r[t.Api.RequestBody].ok(
+                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                        kwargs["json"]
+                    ),
                 )
-            return r[t.Api.RequestBody].ok({})
+            return flext_api.r[t.Api.RequestBody].ok({})
 
         @staticmethod
         def merge_headers(
@@ -85,10 +96,14 @@ class FlextApiUtilitiesRequestUtils:
                 headers_value = kwargs["headers"]
                 if headers_value is not None:
                     if not isinstance(headers_value, Mapping):
-                        return r[Mapping[str, str]].fail("Headers must be a mapping")
-                    validated = t.Api.STR_MAPPING_ADAPTER.validate_python(headers_value)
+                        return flext_api.r[Mapping[str, str]].fail(
+                            "Headers must be a mapping"
+                        )
+                    validated = flext_web.u.str_mapping_adapter().validate_python(
+                        headers_value
+                    )
                     merged.update(validated)
-            return r[Mapping[str, str]].ok(merged)
+            return flext_api.r[Mapping[str, str]].ok(merged)
 
         @staticmethod
         def to_json_value(
@@ -108,7 +123,9 @@ class FlextApiUtilitiesRequestUtils:
             """
             if value is None:
                 return None
-            validated: t.JsonValue = t.Api.API_JSON_VALUE_ADAPTER.validate_python(value)
+            validated: t.JsonValue = flext_web.u.json_value_adapter().validate_python(
+                value
+            )
             return validated
 
         @staticmethod
@@ -132,9 +149,11 @@ class FlextApiUtilitiesRequestUtils:
             if kwargs and "timeout" in kwargs:
                 timeout_value = kwargs["timeout"]
                 if not isinstance(timeout_value, (int, float, str)):
-                    return r[float].fail(f"Invalid timeout value: {timeout_value}")
+                    return flext_api.r[float].fail(
+                        f"Invalid timeout value: {timeout_value}"
+                    )
                 return request_utils.coerce_positive_timeout(timeout_value)
-            return r[float].ok(float(c.DEFAULT_TIMEOUT_SECONDS))
+            return flext_api.r[float].ok(float(flext_api.c.DEFAULT_TIMEOUT_SECONDS))
 
         @staticmethod
         def extract_query_params(
@@ -151,12 +170,12 @@ class FlextApiUtilitiesRequestUtils:
             """
             query_params: t.Api.WebParams = {}
             if request_kwargs is None or "params" not in request_kwargs:
-                return r[t.Api.WebParams].ok(query_params)
+                return flext_api.r[t.Api.WebParams].ok(query_params)
             params_value = request_kwargs["params"]
             if params_value is None:
-                return r[t.Api.WebParams].ok(query_params)
+                return flext_api.r[t.Api.WebParams].ok(query_params)
             if not isinstance(params_value, Mapping):
-                return r[t.Api.WebParams].fail(
+                return flext_api.r[t.Api.WebParams].fail(
                     f"Invalid params type: {type(params_value)}",
                 )
             normalized: t.MutableStrMapping = {}
@@ -171,7 +190,7 @@ class FlextApiUtilitiesRequestUtils:
                     normalized[key] = ",".join(f"{v}" for v in value)
                 else:
                     normalized[key] = ""
-            return r[t.Api.WebParams].ok(normalized)
+            return flext_api.r[t.Api.WebParams].ok(normalized)
 
         @staticmethod
         def to_json_mapping(
@@ -221,21 +240,21 @@ class FlextApiUtilitiesRequestUtils:
             request_utils = FlextApiUtilitiesRequestUtils.RequestUtils
             body_result = request_utils.extract_body_from_kwargs(data, request_kwargs)
             if body_result.failure:
-                return r[p.Api.HttpRequest].from_failure(body_result)
+                return flext_api.r[p.Api.HttpRequest].from_failure(body_result)
             headers_result = request_utils.merge_headers(headers, request_kwargs)
             if headers_result.failure:
-                return r[p.Api.HttpRequest].from_failure(headers_result)
+                return flext_api.r[p.Api.HttpRequest].from_failure(headers_result)
             timeout_result = request_utils.validate_and_extract_timeout(
                 None,
                 request_kwargs,
             )
             if timeout_result.failure:
-                return r[p.Api.HttpRequest].from_failure(timeout_result)
+                return flext_api.r[p.Api.HttpRequest].from_failure(timeout_result)
             query_result = request_utils.extract_query_params(request_kwargs)
             if query_result.failure:
-                return r[p.Api.HttpRequest].from_failure(query_result)
-            return r[p.Api.HttpRequest].create_from_callable(
-                lambda: m.Api.HttpRequest(
+                return flext_api.r[p.Api.HttpRequest].from_failure(query_result)
+            return flext_api.r[p.Api.HttpRequest].create_from_callable(
+                lambda: flext_api.m.Api.HttpRequest(
                     method=method,
                     url=url,
                     body=body_result.value,

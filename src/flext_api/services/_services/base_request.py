@@ -6,12 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping, MutableSequence
+from collections.abc import Mapping, MutableSequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from flext_api import c, m, p, r, t, u
+import flext_api
+from flext_api import p, t
 from flext_api.services._services import FlextApiClientCodec
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
 
 if TYPE_CHECKING:
     from flext_api import FlextApiSettings
@@ -39,16 +44,16 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         api_settings = self.settings.Api
         path_stripped = path.strip()
         if not path_stripped:
-            return r[str].fail(c.Api.URL_PATH_EMPTY_ERROR)
+            return flext_api.r[str].fail(flext_api.c.Api.URL_PATH_EMPTY_ERROR)
         if urlsplit(path_stripped).scheme in {"http", "https"}:
-            return r[str].ok(path_stripped)
+            return flext_api.r[str].ok(path_stripped)
         if not api_settings.base_url.strip():
-            return r[str].ok(path_stripped)
-        separator = c.Api.URL_PATH_SEPARATOR
+            return flext_api.r[str].ok(path_stripped)
+        separator = flext_api.c.Api.URL_PATH_SEPARATOR
         base = api_settings.base_url.strip().rstrip(separator)
         if path_stripped.startswith(separator):
-            return r[str].ok(f"{base}{path_stripped}")
-        return r[str].ok(f"{base}{separator}{path_stripped}")
+            return flext_api.r[str].ok(f"{base}{path_stripped}")
+        return flext_api.r[str].ok(f"{base}{separator}{path_stripped}")
 
     def _prepare_request(
         self,
@@ -62,7 +67,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         url_result = self._build_url(request.url)
         if url_result.failure:
-            return r[
+            return flext_api.r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 url_result,
@@ -72,7 +77,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         )
         body_result = self._serialize_body(request_body)
         if body_result.failure:
-            return r[
+            return flext_api.r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 body_result,
@@ -82,11 +87,11 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             **request.headers,
         }
         extensions: Mapping[str, str] = (
-            {c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
+            {flext_api.c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
             if request.sni_hostname
             else {}
         )
-        return r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
+        return flext_api.r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
             url_result.value,
             headers,
             body_result.value,
@@ -109,11 +114,11 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         prepared = self._prepare_request(request)
         if prepared.failure:
-            return r[p.Api.HttpResponse].from_failure(prepared)
+            return flext_api.r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(send(request, url, headers, body, extensions))
-        except u.Api.EXC_HTTPX as exc:
+        except flext_api.u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     async def _execute_request_async(
@@ -132,13 +137,13 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         prepared = self._prepare_request(request)
         if prepared.failure:
-            return r[p.Api.HttpResponse].from_failure(prepared)
+            return flext_api.r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(
                 await send(request, url, headers, body, extensions)
             )
-        except u.Api.EXC_HTTPX as exc:
+        except flext_api.u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     def _handle_response(
@@ -152,15 +157,15 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
 
         """
         return self._deserialize_body(response).flat_map(
-            lambda body: u.try_(
-                lambda: m.Api.HttpResponse(
+            lambda body: flext_api.u.try_(
+                lambda: flext_api.m.Api.HttpResponse(
                     status_code=response.status_code,
                     headers=dict(response.headers),
                     body=body,
                     content=response.content,
                     request_id="",
                 ),
-                catch=(c.ValidationError, ValueError, TypeError),
+                catch=(flext_api.c.ValidationError, ValueError, TypeError),
             ).map_error(lambda exc: f"Response model validation failed: {exc}"),
         )
 
@@ -175,7 +180,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             The resulting ``p.Result[p.Api.HttpResponse]``.
 
         """
-        return r[p.Api.HttpResponse].fail_op(op, exc)
+        return flext_api.r[p.Api.HttpResponse].fail_op(op, exc)
 
 
 __all__: MutableSequence[str] = ["FlextApiClientBaseRequest"]

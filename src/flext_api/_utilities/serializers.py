@@ -8,9 +8,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+import flext_web
 import msgpack
 
-from flext_api import c, p, r, t
+import flext_api
+from flext_api import t
+
+if TYPE_CHECKING:
+    from flext_api import p
 
 
 class FlextApiUtilitiesSerializers:
@@ -27,8 +34,10 @@ class FlextApiUtilitiesSerializers:
             bytes: Packed binary data.
 
         """
-        normalized = t.Api.API_JSON_VALUE_ADAPTER.validate_python(obj)
-        return t.Api.BINARY_CONTENT_ADAPTER.validate_python(msgpack.packb(normalized))
+        normalized = flext_web.u.json_value_adapter().validate_python(obj)
+        return flext_web.u.binary_content_adapter().validate_python(
+            msgpack.packb(normalized)
+        )
 
     @staticmethod
     def unpackb(data: bytes) -> p.Result[t.JsonValue]:
@@ -47,14 +56,14 @@ class FlextApiUtilitiesSerializers:
         try:
             result = msgpack.unpackb(data)
             if result is None:
-                return r[t.JsonValue].fail(
+                return flext_api.r[t.JsonValue].fail(
                     "msgpack nil is forbidden because Result cannot carry None"
                     " as success",
                 )
-            normalized = t.Api.API_JSON_VALUE_ADAPTER.validate_python(result)
-            return r[t.JsonValue].ok(normalized)
-        except c.EXC_VALIDATION_TYPE_VALUE as exc:
-            return r[t.JsonValue].fail_op("msgpack deserialization", exc)
+            normalized = flext_web.u.json_value_adapter().validate_python(result)
+            return flext_api.r[t.JsonValue].ok(normalized)
+        except flext_api.c.EXC_VALIDATION_TYPE_VALUE as exc:
+            return flext_api.r[t.JsonValue].fail_op("msgpack deserialization", exc)
 
 
 __all__: list[str] = ["FlextApiUtilitiesSerializers"]
