@@ -41,7 +41,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
-        async with u.Api.HttpxAsyncClient(
+        async with u.Api.transport().nodes.AsyncClient(
             timeout=request.timeout, verify=request.verify_tls
         ) as client:
             return await client.request(

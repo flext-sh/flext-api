@@ -10,6 +10,7 @@ from collections.abc import Mapping, MutableSequence
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
+import flext_web
 from flext_web import m
 
 from flext_api import c, t
@@ -83,7 +84,9 @@ class FlextApiModelsRequest:
             """
             if v is None:
                 return {}
-            validated: t.Api.RequestBody = t.Api.REQUEST_BODY_ADAPTER.validate_python(
+            validated: t.Api.RequestBody = flext_web.u.type_adapter(
+                t.Api.RequestBody
+            ).validate_python(
                 v,
             )
             return validated

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
 
+import flext_web
+
 from flext_api import c, m, p, r, t
 
 
@@ -55,11 +57,15 @@ class FlextApiUtilitiesRequestUtils:
                 return r[t.Api.RequestBody].ok(data)
             if kwargs is not None and "data" in kwargs and kwargs["data"] is not None:
                 return r[t.Api.RequestBody].ok(
-                    t.Api.REQUEST_BODY_ADAPTER.validate_python(kwargs["data"]),
+                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                        kwargs["data"]
+                    ),
                 )
             if kwargs is not None and "json" in kwargs and kwargs["json"] is not None:
                 return r[t.Api.RequestBody].ok(
-                    t.Api.REQUEST_BODY_ADAPTER.validate_python(kwargs["json"]),
+                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                        kwargs["json"]
+                    ),
                 )
             return r[t.Api.RequestBody].ok({})
 
@@ -86,7 +92,9 @@ class FlextApiUtilitiesRequestUtils:
                 if headers_value is not None:
                     if not isinstance(headers_value, Mapping):
                         return r[Mapping[str, str]].fail("Headers must be a mapping")
-                    validated = t.Api.STR_MAPPING_ADAPTER.validate_python(headers_value)
+                    validated = flext_web.u.str_mapping_adapter().validate_python(
+                        headers_value
+                    )
                     merged.update(validated)
             return r[Mapping[str, str]].ok(merged)
 
@@ -108,7 +116,9 @@ class FlextApiUtilitiesRequestUtils:
             """
             if value is None:
                 return None
-            validated: t.JsonValue = t.Api.API_JSON_VALUE_ADAPTER.validate_python(value)
+            validated: t.JsonValue = flext_web.u.json_value_adapter().validate_python(
+                value
+            )
             return validated
 
         @staticmethod

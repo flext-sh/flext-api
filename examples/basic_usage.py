@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import override
 
+import flext_web
+
 from examples import c, m, p, r, settings, t, u
 from flext_api import FlextApi, FlextApiServiceBase
 
@@ -147,7 +149,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             The resulting ``m.Api.StorageState``.
 
         """
-        entry_value: t.JsonValue = t.Api.API_JSON_VALUE_ADAPTER.validate_python(
+        entry_value: t.JsonValue = flext_web.u.json_value_adapter().validate_python(
             response.body or {},
         )
         namespace = FlextApiExamplesBasicUsage.__name__.lower()

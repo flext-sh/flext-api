@@ -16,11 +16,11 @@ class TestsFlextApiUtilitiesTransport:
     def test_client_constructs_and_closes_through_the_owner() -> None:
         """A real client constructs, narrows and closes.
 
-        Construction routes through ``u.Api.HttpxClient``.
+        Construction routes through ``u.Api.transport().nodes.Client``.
         """
-        client = u.Api.HttpxClient(timeout=2.0)
+        client = u.Api.transport().nodes.Client(timeout=2.0)
         try:
-            tm.ok(isinstance(client, u.Api.HttpxClient))
+            tm.ok(isinstance(client, u.Api.transport().nodes.Client))
             tm.fail(client.is_closed)
         finally:
             client.close()
@@ -29,35 +29,38 @@ class TestsFlextApiUtilitiesTransport:
     @c.Tests.MARK.asyncio
     @staticmethod
     async def test_async_client_constructs_and_closes_through_the_owner() -> None:
-        """A real async client opens and closes through ``u.Api.HttpxAsyncClient``."""
-        async with u.Api.HttpxAsyncClient(timeout=2.0) as client:
+        """Open and close an asynchronous transport client."""
+        async with u.Api.transport().nodes.AsyncClient(timeout=2.0) as client:
             tm.fail(client.is_closed)
         tm.ok(client.is_closed)
 
     @staticmethod
     def test_status_error_is_raised_and_caught_through_the_owner() -> None:
         """A conflict response raises the owner status error and its base."""
-        with u.Api.HttpxClient() as client:
+        with u.Api.transport().nodes.Client() as client:
             request = client.build_request("GET", "https://service.example/items")
-        response: p.Api.HttpWireResponse = u.Api.HttpxResponse(
+        response: p.Api.HttpWireResponse = u.Api.transport().nodes.Response(
             int(c.Web.StatusCode.CONFLICT),
             request=request,
         )
-        with u.Tests.raises(u.Api.HttpxHTTPStatusError) as caught:
+        with u.Tests.raises(u.Api.transport().nodes.HTTPStatusError) as caught:
             response.raise_for_status()
-        tm.ok(isinstance(caught.value, u.Api.HttpxHTTPError))
+        tm.ok(isinstance(caught.value, u.Api.transport().nodes.HTTPError))
         tm.that(caught.value.response.status_code, eq=int(c.Web.StatusCode.CONFLICT))
 
     @staticmethod
     def test_request_error_is_caught_through_the_owner() -> None:
         """An unsupported scheme fails before I/O with the owner request error."""
         with (
-            u.Api.HttpxClient() as client,
-            u.Tests.raises(u.Api.HttpxRequestError) as caught,
+            u.Api.transport().nodes.Client() as client,
+            u.Tests.raises(u.Api.transport().nodes.RequestError) as caught,
         ):
             client.get("ftp://service.example/items")
-        tm.ok(isinstance(caught.value, u.Api.HttpxHTTPError))
+        tm.ok(isinstance(caught.value, u.Api.transport().nodes.HTTPError))
         tm.that(
-            issubclass(u.Api.HttpxTimeoutException, u.Api.HttpxRequestError),
+            issubclass(
+                u.Api.transport().nodes.TimeoutException,
+                u.Api.transport().nodes.RequestError,
+            ),
             eq=True,
         )

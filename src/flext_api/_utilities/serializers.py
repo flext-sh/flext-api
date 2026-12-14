@@ -8,6 +8,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_web
 import msgpack
 
 from flext_api import c, p, r, t
@@ -27,8 +28,10 @@ class FlextApiUtilitiesSerializers:
             bytes: Packed binary data.
 
         """
-        normalized = t.Api.API_JSON_VALUE_ADAPTER.validate_python(obj)
-        return t.Api.BINARY_CONTENT_ADAPTER.validate_python(msgpack.packb(normalized))
+        normalized = flext_web.u.json_value_adapter().validate_python(obj)
+        return flext_web.u.binary_content_adapter().validate_python(
+            msgpack.packb(normalized)
+        )
 
     @staticmethod
     def unpackb(data: bytes) -> p.Result[t.JsonValue]:
@@ -51,7 +54,7 @@ class FlextApiUtilitiesSerializers:
                     "msgpack nil is forbidden because Result cannot carry None"
                     " as success",
                 )
-            normalized = t.Api.API_JSON_VALUE_ADAPTER.validate_python(result)
+            normalized = flext_web.u.json_value_adapter().validate_python(result)
             return r[t.JsonValue].ok(normalized)
         except c.EXC_VALIDATION_TYPE_VALUE as exc:
             return r[t.JsonValue].fail_op("msgpack deserialization", exc)

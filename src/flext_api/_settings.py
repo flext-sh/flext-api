@@ -18,7 +18,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from flext_core import FlextSettings, FlextSettingsConfig, t
 from flext_web import m
@@ -103,7 +103,23 @@ class FlextApiSettings(FlextSettings):
         return merged
 
 
-settings: FlextApiSettings = FlextApiSettings.fetch_global()
-"""Pre-instantiated project settings singleton — ``from flext_api import settings``."""
+if TYPE_CHECKING:
+    settings: FlextApiSettings
+
+
+def __getattr__(name: str) -> FlextApiSettings:
+    """Resolve the settings singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "settings":
+        return FlextApiSettings.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextApiSettings", "settings"]

@@ -44,7 +44,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             return r[p.Api.HttpWireResponse].ok(
                 self._send(request, url, headers, body, extensions)
             )
-        except u.Api.EXC_HTTPX as exc:
+        except u.Api.transport().nodes.HTTPError as exc:
             return r[p.Api.HttpWireResponse].fail(str(exc))
 
     @staticmethod
@@ -61,7 +61,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
-        with u.Api.HttpxClient(
+        with u.Api.transport().nodes.Client(
             timeout=request.timeout, verify=request.verify_tls
         ) as client:
             return client.request(

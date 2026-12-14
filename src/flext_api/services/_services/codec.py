@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
+import flext_web
+
 from flext_api import c, p, r, t, u
 
 
@@ -80,14 +82,14 @@ class FlextApiClientCodec:
             )
         try:
             validated: p.Result[t.Api.ResponseBody] = u.validate_value(
-                t.Api.RESPONSE_BODY_ADAPTER,
+                flext_web.u.type_adapter(t.Api.ResponseBody),
                 json_result.value,
             )
         except (
             ValueError,
             TypeError,
             KeyError,
-            u.Api.HttpxHTTPError,
+            u.Api.transport().nodes.HTTPError,
             ConnectionError,
         ) as exc:
             return r[t.Api.ResponseBody].fail_op("JSON deserialization", exc)
@@ -123,7 +125,7 @@ class FlextApiClientCodec:
             result = r[bytes].ok(body.encode(c.DEFAULT_ENCODING))
         elif isinstance(body, dict):
             try:
-                result = r[bytes].ok(t.Api.DICT_BODY_ADAPTER.dump_json(body))
+                result = r[bytes].ok(flext_web.u.json_mapping_adapter().dump_json(body))
             except c.EXC_TYPE_VALIDATION as exc:
                 result = r[bytes].fail(
                     f"Failed to serialize body: {exc}",
