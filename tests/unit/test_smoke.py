@@ -15,6 +15,8 @@ from io import StringIO
 from pathlib import Path
 from typing import override
 
+import flext_infra
+
 import tests
 from tests import c, p
 
@@ -24,7 +26,7 @@ class TestsFlextApiSmoke:
 
     # ---- Constants contract ---------------------------------------------
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("method", "expected"),
         [
             (c.Api.Method.GET, "GET"),
@@ -42,7 +44,7 @@ class TestsFlextApiSmoke:
         """Each HTTP method compares equal to its wire string value."""
         tests.tm.that(method, eq=expected)
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("status", "expected"),
         [(c.Api.Status.SUCCESS, "success"), (c.Api.Status.FAILED, "failed")],
     )
@@ -51,7 +53,7 @@ class TestsFlextApiSmoke:
         """Status enum members expose the documented string values."""
         tests.tm.that(status.value, eq=expected)
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("content_type", "expected"),
         [
             (c.Api.ContentType.JSON, "application/json"),
@@ -114,7 +116,8 @@ class TestsFlextApiSmoke:
         tests.tm.ok(result.value)
         tests.tm.that(api.settings.Api.base_url, eq=configured.Api.base_url)
         tests.tm.that(
-            api.settings.Api.timeout, eq=tests.u.Tests.approx(configured.Api.timeout)
+            api.settings.Api.timeout,
+            eq=flext_infra.FlextInfraTestRunner.nodes.approx(configured.Api.timeout),
         )
 
     @staticmethod
@@ -124,8 +127,8 @@ class TestsFlextApiSmoke:
         tests.tm.that(api.settings.Api.base_url, is_=str)
         tests.tm.ok(api.execute().success)
 
-    @c.Tests.MARK.parametrize("occupied", [False, True])
-    @c.Tests.MARK.usefixtures("restore_logging")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("occupied", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
     @staticmethod
     def test_plugin_shutdown_preserves_cause_and_registration(
         tmp_path: Path,

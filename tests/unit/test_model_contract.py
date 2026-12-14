@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+import flext_infra
 from flext_web import FlextWebModels
 
 import tests
@@ -45,7 +46,7 @@ class TestsFlextApiModelContract:
         })
         tests.tm.that(request.method, eq="POST")
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("headers", "expected"),
         [
             ({}, "application/json"),
@@ -68,13 +69,13 @@ class TestsFlextApiModelContract:
     @staticmethod
     def test_http_request_rejects_empty_url() -> None:
         """An empty URL fails validation."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             tests.m.Api.HttpRequest.model_validate({"url": ""})
 
     @staticmethod
     def test_http_request_rejects_unknown_method() -> None:
         """A method outside the allowed pattern fails validation."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             tests.m.Api.HttpRequest.model_validate({
                 "url": "https://example.com",
                 "method": "FETCH",
@@ -137,14 +138,16 @@ class TestsFlextApiModelContract:
         tests.tm.that(response.status_code, eq=200)
         tests.tm.that(response.body, eq={"result": "ok"})
 
-    @c.Tests.MARK.parametrize("status_code", [0, 99, 600, 999])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "status_code", [0, 99, 600, 999]
+    )
     @staticmethod
     def test_http_response_rejects_out_of_range_status(status_code: int) -> None:
         """Status codes outside 100-599 fail validation."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             tests.m.Api.HttpResponse.model_validate({"status_code": status_code})
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("status_code", "success", "redirect", "client_error", "server_error"),
         [
             (200, True, False, False, False),
@@ -188,7 +191,7 @@ class TestsFlextApiModelContract:
         packed = tests.u.Api.packb(payload)
         tests.tm.that(packed, is_=bytes, length_gt=0)
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "original",
         [{"hello": "world", c.Aggregation.COUNT: 42}, {"nested": {"a": [1, 2, 3]}}, {}],
     )

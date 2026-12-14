@@ -11,6 +11,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 import tests
 from tests import c, t
 
@@ -18,7 +20,7 @@ from tests import c, t
 class TestsFlextApiSerializers:
     """Public-contract behavior of packb/unpackb."""
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("packed", "expected"),
         [
             (b"\x81\xa3key\xa5value", {"key": "value"}),
@@ -65,7 +67,9 @@ class TestsFlextApiSerializers:
         tests.tm.ok(result.success)
         tests.tm.that(result.value, eq=42)
 
-    @c.Tests.MARK.parametrize("packed", [b"\xd9", b"\xc1"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "packed", [b"\xd9", b"\xc1"]
+    )
     @staticmethod
     def test_unpackb_invalid_input_fails(packed: bytes) -> None:
         """Incomplete or reserved MessagePack input yields a failure."""

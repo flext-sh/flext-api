@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 import tests
 from tests import c, m, t
 
@@ -54,7 +56,7 @@ class TestsFlextApiResponseWireContent:
         tests.tm.that(result.value.content, eq=b"")
         tests.tm.that(result.value.headers, lacks="content-length")
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("path", "payload", "status", "expected", "client_error"),
         [
             (
@@ -162,7 +164,9 @@ class TestsFlextApiResponseWireContent:
         )
         tests.tm.that(headers["x-override"], eq=request_headers["X-Override"])
 
-    @c.Tests.MARK.parametrize("entry", ["get", "request"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "entry", ["get", "request"]
+    )
     @staticmethod
     def test_malformed_json_returns_a_failed_result(entry: str) -> None:
         """A real HTTP response with invalid JSON fails at the public decoder."""

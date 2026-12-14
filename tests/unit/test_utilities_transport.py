@@ -6,7 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import c, p, tm, u
+import flext_infra
+
+import tests
+from tests import c, p
 
 
 class TestsFlextApiUtilitiesTransport:
@@ -16,48 +19,57 @@ class TestsFlextApiUtilitiesTransport:
     def test_client_constructs_and_closes_through_the_owner() -> None:
         """A real client constructs, narrows and closes.
 
-        Construction routes through ``u.Api.HttpxClient``.
+        Construction routes through ``u.Api.transport().nodes.Client``.
         """
-        client = u.Api.HttpxClient(timeout=2.0)
+        client = tests.u.Api.transport().nodes.Client(timeout=2.0)
         try:
-            tm.ok(isinstance(client, u.Api.HttpxClient))
-            tm.fail(client.is_closed)
+            tests.tm.ok(isinstance(client, tests.u.Api.transport().nodes.Client))
+            tests.tm.fail(client.is_closed)
         finally:
             client.close()
-        tm.ok(client.is_closed)
+        tests.tm.ok(client.is_closed)
 
-    @c.Tests.MARK.asyncio
+    @flext_infra.FlextInfraTestRunner.nodes.mark.asyncio
     @staticmethod
     async def test_async_client_constructs_and_closes_through_the_owner() -> None:
-        """A real async client opens and closes through ``u.Api.HttpxAsyncClient``."""
-        async with u.Api.HttpxAsyncClient(timeout=2.0) as client:
-            tm.fail(client.is_closed)
-        tm.ok(client.is_closed)
+        """Open and close an asynchronous transport client."""
+        async with tests.u.Api.transport().nodes.AsyncClient(timeout=2.0) as client:
+            tests.tm.fail(client.is_closed)
+        tests.tm.ok(client.is_closed)
 
     @staticmethod
     def test_status_error_is_raised_and_caught_through_the_owner() -> None:
         """A conflict response raises the owner status error and its base."""
-        with u.Api.HttpxClient() as client:
+        with tests.u.Api.transport().nodes.Client() as client:
             request = client.build_request("GET", "https://service.example/items")
-        response: p.Api.HttpWireResponse = u.Api.HttpxResponse(
+        response: p.Api.HttpWireResponse = tests.u.Api.transport().nodes.Response(
             int(c.Web.StatusCode.CONFLICT),
             request=request,
         )
-        with u.Tests.raises(u.Api.HttpxHTTPStatusError) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            tests.u.Api.transport().nodes.HTTPStatusError
+        ) as caught:
             response.raise_for_status()
-        tm.ok(isinstance(caught.value, u.Api.HttpxHTTPError))
-        tm.that(caught.value.response.status_code, eq=int(c.Web.StatusCode.CONFLICT))
+        tests.tm.ok(isinstance(caught.value, tests.u.Api.transport().nodes.HTTPError))
+        tests.tm.that(
+            caught.value.response.status_code, eq=int(c.Web.StatusCode.CONFLICT)
+        )
 
     @staticmethod
     def test_request_error_is_caught_through_the_owner() -> None:
         """An unsupported scheme fails before I/O with the owner request error."""
         with (
-            u.Api.HttpxClient() as client,
-            u.Tests.raises(u.Api.HttpxRequestError) as caught,
+            tests.u.Api.transport().nodes.Client() as client,
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                tests.u.Api.transport().nodes.RequestError
+            ) as caught,
         ):
             client.get("ftp://service.example/items")
-        tm.ok(isinstance(caught.value, u.Api.HttpxHTTPError))
-        tm.that(
-            issubclass(u.Api.HttpxTimeoutException, u.Api.HttpxRequestError),
+        tests.tm.ok(isinstance(caught.value, tests.u.Api.transport().nodes.HTTPError))
+        tests.tm.that(
+            issubclass(
+                tests.u.Api.transport().nodes.TimeoutException,
+                tests.u.Api.transport().nodes.RequestError,
+            ),
             eq=True,
         )

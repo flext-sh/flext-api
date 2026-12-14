@@ -10,6 +10,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import flext_infra
+
 import tests
 from tests import c
 
@@ -31,7 +33,7 @@ class TestsFlextApiRequestPayload:
         tests.tm.that(result.value.body, eq=body)
         tests.tm.that(str(result.value.method), eq=str(c.Api.Method.POST))
 
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("method", "url"),
         [
             ("NOT A METHOD", "https://example.com/resources"),

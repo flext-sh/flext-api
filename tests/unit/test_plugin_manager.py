@@ -10,6 +10,8 @@ import io
 import logging
 from typing import TYPE_CHECKING, override
 
+import flext_infra
+
 import tests
 from tests import c, p
 
@@ -21,8 +23,8 @@ if TYPE_CHECKING:
 class TestsFlextApiPluginManager:
     """Exercise registry cleanup with a real filesystem operation and log sink."""
 
-    @c.Tests.MARK.usefixtures("restore_logging")
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("missing_receipt", "closed_sink"),
         [(False, False), (True, False), (True, True)],
     )
