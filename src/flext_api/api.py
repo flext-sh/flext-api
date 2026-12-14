@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence
-from typing import ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, override
 
 from flext_api import c, m, p, r, s, t, u
 from flext_api.services import FlextApiClient
@@ -235,7 +235,23 @@ class FlextApi(s[bool]):
         return chain
 
 
-api: FlextApi = FlextApi.fetch_global()
-"""Global FlextApi facade instance used as the canonical runtime entrypoint."""
+if TYPE_CHECKING:
+    api: FlextApi
+
+
+def __getattr__(name: str) -> FlextApi:
+    """Resolve the api singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "api":
+        return FlextApi.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: MutableSequence[str] = ["FlextApi", "api"]

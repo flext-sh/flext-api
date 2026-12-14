@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from flext_core import FlextConfig, FlextSettings
 
@@ -32,7 +32,23 @@ class FlextApiConfig(FlextSettings, FlextConfig):
     ] = FlextApiConfigNamespace.ConfigNamespace()
 
 
-config: FlextApiConfig = FlextApiConfig.fetch_global()
-"""Pre-instantiated frozen config singleton — ``from flext_api import config``."""
+if TYPE_CHECKING:
+    config: FlextApiConfig
+
+
+def __getattr__(name: str) -> FlextApiConfig:
+    """Resolve the config singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "config":
+        return FlextApiConfig.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextApiConfig", "config"]
