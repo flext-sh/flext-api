@@ -7,11 +7,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_web import p, u
+from flext_web import p
 
-from flext_api import r, t
+import flext_api
+from flext_api import t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextApiTypesProtocolPlugin:
@@ -23,7 +27,6 @@ class FlextApiTypesProtocolPlugin:
         name: str
         version: str
         description: str
-        logger: p.Logger
 
         def __init__(
             self,
@@ -34,7 +37,6 @@ class FlextApiTypesProtocolPlugin:
             self.name = name
             self.version = version
             self.description = description
-            self.logger = u.fetch_logger(__name__)
 
         @staticmethod
         def initialize() -> p.Result[bool]:
@@ -44,7 +46,7 @@ class FlextApiTypesProtocolPlugin:
                 The resulting ``p.Result[bool]``.
 
             """
-            return r[bool].ok(value=True)
+            return flext_api.r[bool].ok(value=True)
 
         @staticmethod
         def shutdown() -> p.Result[bool]:
@@ -54,7 +56,7 @@ class FlextApiTypesProtocolPlugin:
                 The resulting ``p.Result[bool]``.
 
             """
-            return r[bool].ok(value=True)
+            return flext_api.r[bool].ok(value=True)
 
     class Plugin(_FlextApiPluginBase, ABC):
         """Base plugin type used by manager APIs."""
@@ -217,8 +219,10 @@ class FlextApiTypesProtocolPlugin:
 
             """
             if not credentials:
-                return r[t.JsonMapping].fail("Refresh requires credentials")
-            return r[t.JsonMapping].fail("Refresh not supported by this plugin")
+                return flext_api.r[t.JsonMapping].fail("Refresh requires credentials")
+            return flext_api.r[t.JsonMapping].fail(
+                "Refresh not supported by this plugin"
+            )
 
         @staticmethod
         def requires_refresh() -> bool:

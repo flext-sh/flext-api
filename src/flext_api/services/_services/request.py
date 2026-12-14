@@ -6,10 +6,15 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableSequence
+from collections.abc import MutableSequence
+from typing import TYPE_CHECKING
 
-from flext_api import p, r, u
+import flext_api
+from flext_api import p
 from flext_api.services._services import FlextApiClientBaseRequest
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class FlextApiClientRequest(FlextApiClientBaseRequest):
@@ -38,14 +43,14 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         """
         prepared = self._prepare_request(request)
         if prepared.failure:
-            return r[p.Api.HttpWireResponse].from_failure(prepared)
+            return flext_api.r[p.Api.HttpWireResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
-            return r[p.Api.HttpWireResponse].ok(
+            return flext_api.r[p.Api.HttpWireResponse].ok(
                 self._send(request, url, headers, body, extensions)
             )
-        except u.Api.EXC_HTTPX as exc:
-            return r[p.Api.HttpWireResponse].fail(str(exc))
+        except flext_api.u.Api.transport().nodes.HTTPError as exc:
+            return flext_api.r[p.Api.HttpWireResponse].fail(str(exc))
 
     @staticmethod
     def _send(
@@ -61,7 +66,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
-        with u.Api.HttpxClient(
+        with flext_api.u.Api.transport().nodes.Client(
             timeout=request.timeout, verify=request.verify_tls
         ) as client:
             return client.request(
