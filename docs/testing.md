@@ -67,7 +67,7 @@ request = m.Api.HttpRequest(method="GET", url="https://api.example.com/users")
 tm.that(request.method, eq=c.Api.Method.GET)
 tm.that(request.url, eq="https://api.example.com/users")
 
-with u.Tests.raises(c.ValidationError):
+with pytest.raises(c.ValidationError):
     m.Api.HttpRequest(method="GET", url="")
 
 response = m.Api.HttpResponse(
