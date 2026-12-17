@@ -28,7 +28,7 @@ This section is generated from public exports and real docstrings.
 ## Surface Summary
 
 - Primary facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiSettings`, `FlextApi`,
-  `FlextApiServiceBase`, `FlextApiCli` (+8 more)
-- Generated module pages: `9`
+  `FlextApiServiceBase`, `FlextApiCli` (+9 more)
+- Generated module pages: `10`
 
 Back to [project docs](../index.md).

@@ -33,7 +33,7 @@ overrides = [
     { name = "flext-infra", git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev" },
     { name = "flext-tests", git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev" },
     { name = "flext-web", git = "https://github.com/flext-sh/flext-web.git?rev=0.12.0-dev" },
-    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d" },
+    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=2f24f7a7c5701fa9b0b8a59a69b8e3734e507021" },
 ]
 excludes = [
     { package = { name = "flext-cli" }, dependencies = ["flext-api"] },
@@ -587,8 +587,8 @@ dependencies = [
 
 [[package]]
 name = "flext-core"
-version = "0.12.7"
-source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#871a534915a5a000791a8befd0f9ff17488f340c" }
+version = "0.12.8"
+source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#81569e9ea9751a411468edb2590e339a41756b6b" }
 dependencies = [
     { name = "annotated-types" },
     { name = "packaging" },
@@ -602,8 +602,8 @@ dependencies = [
 
 [[package]]
 name = "flext-infra"
-version = "0.12.10"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#5903bad81907edff64c347673cf2149dc2299910" }
+version = "0.12.11"
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#b5738bb9d542a3d6e4a55a450fccf1d2d429da8b" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-cli" },
@@ -1796,7 +1796,7 @@ wheels = [
 [[package]]
 name = "rope"
 version = "1.15.2+dc.13"
-source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d#fcfb49b1506c81e28635576017a9733a4b884b8d" }
+source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=2f24f7a7c5701fa9b0b8a59a69b8e3734e507021#2f24f7a7c5701fa9b0b8a59a69b8e3734e507021" }
 dependencies = [
     { name = "pytoolconfig", extra = ["global"] },
 ]
