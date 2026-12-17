@@ -20,13 +20,13 @@
 - Keywords: `enterprise`, `fastapi`, `flext`, `http`, `rest`, `typed`
 - Main facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiSettings`, `FlextApi`,
   `FlextApiServiceBase`, `FlextApiCli`, `FlextApiConfigNamespace`, `FlextApiConstants`
-  (+6 more)
+  (+7 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextApiVersion`, `FlextApiConfig`, `config`,
   `FlextApiSettings`, `settings`, `FlextApi`, `FlextApiServiceBase`, `FlextApiCli`,
-  `main`, `FlextApiConfigNamespace` (+7 more)
+  `main`, `FlextApiConfigNamespace` (+8 more)
 - Exported module shortcuts: `api`
-- Generated module pages: `9`
+- Generated module pages: `10`
 
 ## Next Pages
 
