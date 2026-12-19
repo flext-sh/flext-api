@@ -45,10 +45,7 @@
 
 ```bash
 # All unit tests
-make test-unit
-
-# Without coverage (fastest)
-make test-unit-fast
+make tests TESTS=tests/unit
 
 # Specific files
 pytest tests/unit/test_api_core.py -v
