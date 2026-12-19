@@ -184,17 +184,8 @@ Architecture diagrams using PlantUML:
 The project includes automated documentation maintenance tools:
 
 ```bash
-# Quick health check
-make docs DOCS_PHASE=audit
-
-# Full audit
-make docs
-
-# Auto-fix issues
-make docs
-
-# Generate reports
-make docs
+# Full documentation audit, auto-fix and reports
+make check
 ```
 
 ### ADR Management
@@ -202,14 +193,8 @@ make docs
 Automated ADR creation and management:
 
 ```bash
-# Generate ADR/index artifacts
-make docs DOCS_PHASE=generate
-
-# Validate ADR links and references
-make docs DOCS_PHASE=validate
-
-# Run full documentation pipeline
-make docs
+# Generate ADR/index artifacts, validate links and references
+make check
 ```
 
 ### Diagram Generation

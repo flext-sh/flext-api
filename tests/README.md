@@ -69,12 +69,12 @@ Performance and scalability validation:
 
 ```bash
 # All tests
-make test
+make tests
 
 # By category
-make test-unit        # Unit tests only
-make test-integration # Integration tests
-make test-e2e         # End-to-end tests
+make tests TESTS=tests/unit         # Unit tests only
+make tests TESTS=tests/integration  # Integration tests
+make tests TESTS=tests/e2e          # End-to-end tests
 
 # With markers
 pytest -m "not slow" # Exclude slow tests
