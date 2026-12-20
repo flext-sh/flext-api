@@ -61,6 +61,8 @@ Model tests call the public validation boundary directly. A nonempty relative UR
 also valid for a client configured with a base URL.
 
 ```python
+import pytest
+
 from tests import c, m, tm, u
 
 request = m.Api.HttpRequest(method="GET", url="https://api.example.com/users")
