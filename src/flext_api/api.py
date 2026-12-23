@@ -13,9 +13,8 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING, ClassVar, override
 
-import flext_api
-from flext_api import c, m, p, s, t
-from flext_api.services import FlextApiClient
+from flext_api import c, m, p, r, s, t, u
+from flext_api.services import FlextApiAsyncClient, FlextApiClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -89,7 +88,7 @@ class FlextApi(s[bool]):
         """
         if kwargs:
             self.logger.info("Execute called with kwargs: %s", kwargs)
-        return flext_api.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
     def get(
         self,
@@ -229,15 +228,13 @@ class FlextApi(s[bool]):
             Response payload or error result.
 
         """
-        chain: p.Result[p.Api.HttpResponse] = (
-            flext_api.u.Api.RequestUtils.build_request_payload(
-                method=method,
-                url=url,
-                data=data,
-                headers=headers,
-                request_kwargs=request_kwargs,
-            ).flat_map(self.request)
-        )
+        chain: p.Result[p.Api.HttpResponse] = u.Api.RequestUtils.build_request_payload(
+            method=method,
+            url=url,
+            data=data,
+            headers=headers,
+            request_kwargs=request_kwargs,
+        ).flat_map(self.request)
         return chain
 
 
@@ -260,4 +257,9 @@ def __getattr__(name: str) -> FlextApi:
     raise AttributeError(name)
 
 
-__all__: MutableSequence[str] = ["FlextApi", "api"]
+__all__: MutableSequence[str] = [
+    "FlextApi",
+    "FlextApiAsyncClient",
+    "FlextApiClient",
+    "api",
+]

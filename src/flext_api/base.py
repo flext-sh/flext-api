@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, override
 
 from flext_core import FlextService
 
-import flext_api
-from flext_api import FlextApiSettings
+from flext_api import FlextApiSettings, m
 
 if TYPE_CHECKING:
     from flext_api import p
@@ -47,7 +46,7 @@ class FlextApiServiceBase[TDomainResult](
     @classmethod
     def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
         """Return runtime bootstrap options for API services."""
-        return flext_api.m.RuntimeBootstrapOptions(settings_type=FlextApiSettings)
+        return m.RuntimeBootstrapOptions(settings_type=FlextApiSettings)
 
 
 s = FlextApiServiceBase

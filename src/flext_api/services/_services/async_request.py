@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_api
+from flext_api import u
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
@@ -47,7 +47,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
-        async with flext_api.u.Api.transport().nodes.AsyncClient(
+        async with u.Api.transport().nodes.AsyncClient(
             timeout=request.timeout, verify=request.verify_tls
         ) as client:
             return await client.request(

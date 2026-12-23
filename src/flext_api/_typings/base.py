@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
-import flext_web
-from flext_web import FlextWebTypes
+from flext_web import FlextWebTypes, p
 
 
 class FlextApiTypingsBase:
@@ -33,7 +32,7 @@ class FlextApiTypingsBase:
     "HTTP response as dictionary (status_code, headers, body, request_id)."
     type WebhookHandler = Callable[
         [FlextWebTypes.JsonMapping],
-        FlextWebTypes.JsonValue | flext_web.p.Result[bool] | None,
+        FlextWebTypes.JsonValue | p.Result[bool] | None,
     ]
     type RequestKwargs = Mapping[
         str,

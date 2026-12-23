@@ -10,10 +10,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c
+from tests import c, tm, u
 
 
 class TestsFlextApiRequestPayload:
@@ -23,17 +22,17 @@ class TestsFlextApiRequestPayload:
     def test_bytes_body_reaches_the_validated_request() -> None:
         """A raw bytes body is preserved on the validated request."""
         body = b"raw-bytes"
-        result = tests.u.Api.RequestUtils.build_request_payload(
+        result = u.Api.RequestUtils.build_request_payload(
             method=c.Api.Method.POST,
             url="https://example.com/resources",
             data=body,
         )
 
-        tests.tm.ok(result.success)
-        tests.tm.that(result.value.body, eq=body)
-        tests.tm.that(str(result.value.method), eq=str(c.Api.Method.POST))
+        tm.ok(result.success)
+        tm.that(result.value.body, eq=body)
+        tm.that(str(result.value.method), eq=str(c.Api.Method.POST))
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("method", "url"),
         [
             ("NOT A METHOD", "https://example.com/resources"),
@@ -43,7 +42,7 @@ class TestsFlextApiRequestPayload:
     @staticmethod
     def test_invalid_request_input_fails(method: str, url: str) -> None:
         """Invalid method or URL input is a failed result, not an exception."""
-        result = tests.u.Api.RequestUtils.build_request_payload(method=method, url=url)
+        result = u.Api.RequestUtils.build_request_payload(method=method, url=url)
 
-        tests.tm.ok(result.failure)
-        tests.tm.that(result.error, none=False)
+        tm.ok(result.failure)
+        tm.that(result.error, none=False)
