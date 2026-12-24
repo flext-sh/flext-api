@@ -10,7 +10,9 @@ from base64 import b64encode
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import flext_api
+from flext_core import u
+
+from flext_api import c, r
 
 if TYPE_CHECKING:
     from flext_api import p
@@ -37,7 +39,7 @@ class FlextApiUtilitiesExchange:
         if ":" in username:
             msg = "basic authentication usernames cannot contain a colon"
             raise ValueError(msg)
-        token = f"{username}:{password}".encode(flext_api.c.DEFAULT_ENCODING)
+        token = f"{username}:{password}".encode(c.DEFAULT_ENCODING)
         return f"Basic {b64encode(token).decode('ascii')}"
 
     @staticmethod
@@ -52,7 +54,7 @@ class FlextApiUtilitiesExchange:
             Whether both URLs address the same origin.
 
         """
-        ports = flext_api.c.Api.DEFAULT_PORTS
+        ports = c.Api.DEFAULT_PORTS
         first, second = (
             (parts.scheme, parts.hostname, parts.port or ports.get(parts.scheme))
             for parts in (urlsplit(left), urlsplit(right))
@@ -78,17 +80,15 @@ class FlextApiUtilitiesExchange:
 
         """
         if not response.success:
-            return flext_api.r[TModel].fail(
+            return r[TModel].fail(
                 f"HTTP {response.status_code}",
                 error_data={"status_code": response.status_code},
             )
         try:
-            return flext_api.r[TModel].ok(
-                flext_api.u.type_adapter(model).validate_json(response.content)
-            )
-        except flext_api.c.ValidationError as exc:
+            return r[TModel].ok(u.type_adapter(model).validate_json(response.content))
+        except c.ValidationError as exc:
             # A location may repeat keys of the payload: keep it short and printable.
-            shown = flext_api.c.Api.MAX_REPORTED_ERRORS
+            shown = c.Api.MAX_REPORTED_ERRORS
             found = ", ".join(
                 f"{ascii('.'.join(map(str, error['loc'])) or 'body')[1:-1][:80]}"
                 f" ({error['type']})"
@@ -96,9 +96,7 @@ class FlextApiUtilitiesExchange:
                     include_url=False, include_context=False, include_input=False
                 )[:shown]
             )
-        return flext_api.r[TModel].fail(
-            f"response is not a valid {model.__name__}: {found}"
-        )
+        return r[TModel].fail(f"response is not a valid {model.__name__}: {found}")
 
 
 __all__: list[str] = ["FlextApiUtilitiesExchange"]

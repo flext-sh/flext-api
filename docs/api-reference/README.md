@@ -1,5 +1,7 @@
 # flext-api API Reference
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Source of Truth](#source-of-truth)
@@ -7,8 +9,6 @@
 - [Surface Summary](#surface-summary)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 This section is generated from public exports and real docstrings.
 
@@ -27,8 +27,8 @@ This section is generated from public exports and real docstrings.
 
 ## Surface Summary
 
-- Primary facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiSettings`, `FlextApi`,
-  `FlextApiServiceBase`, `FlextApiCli` (+9 more)
+- Primary facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiModelsConfig`,
+  `FlextApiProtocolsTransports`, `FlextApiSettings`, `FlextApi` (+9 more)
 - Generated module pages: `10`
 
 Back to [project docs](../index.md).

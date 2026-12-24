@@ -1,5 +1,7 @@
 # flext-api
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Purpose](#purpose)
@@ -12,8 +14,6 @@
 
 <!-- TOC END -->
 
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
-
 **Version**: `0.12.0` | **Python**: see `pyproject.toml` `requires-python` | **Project
 class**: `domain`
 
@@ -23,7 +23,7 @@ class**: `domain`
 
 ## Purpose
 
-FLEXT API - High-Performance REST API with FastAPI
+FLEXT API - Typed HTTP Client
 
 ## Module Map
 
@@ -56,7 +56,8 @@ required validation.
   by `flext-*`. The FLEXT cascade is encoded in the inheritance lists of the facade
   classes listed under Module Map above.
 - Public extensions exposed by this project: `FlextApiVersion`, `FlextApiConfig`,
-  `FlextApiSettings`, `FlextApi`, `FlextApiServiceBase`, `FlextApiCli` (+9 more).
+  `FlextApiModelsConfig`, `FlextApiProtocolsTransports`, `FlextApiSettings`, `FlextApi`
+  (+9 more).
 - Library abstraction boundaries: see the project `AGENTS.md` and the referenced parent
   architecture rules.
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from flext_tests import FlextTestsConstants
 
-from flext_api import FlextApiConstants
+from tests import FlextApiConstants
 
 
 class TestsFlextApiConstants(FlextTestsConstants, FlextApiConstants):

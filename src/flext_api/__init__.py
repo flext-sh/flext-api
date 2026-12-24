@@ -26,14 +26,16 @@ if TYPE_CHECKING:
         __version_info__,
     )
     from flext_api._config import FlextApiConfig, config
+    from flext_api._models import FlextApiModelsConfig
+    from flext_api._protocols import FlextApiProtocolsTransports
     from flext_api._settings import FlextApiSettings, settings
     from flext_api.api import FlextApi, api
     from flext_api.base import FlextApiServiceBase, s
     from flext_api.cli import FlextApiCli, main
     from flext_api.config_namespace import FlextApiConfigNamespace
     from flext_api.constants import FlextApiConstants, c
-    from flext_api.models import FlextApiModels, FlextApiModelsConfig, m
-    from flext_api.protocols import FlextApiProtocols, FlextApiProtocolsTransports, p
+    from flext_api.models import FlextApiModels, m
+    from flext_api.protocols import FlextApiProtocols, p
     from flext_api.transport import FlextApiTransport
     from flext_api.typings import FlextApiTypes, t
     from flext_api.utilities import FlextApiUtilities, u
@@ -46,9 +48,9 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApiConfigNamespace": ".config_namespace",
     "FlextApiConstants": ".constants",
     "FlextApiModels": ".models",
-    "FlextApiModelsConfig": ".models",
+    "FlextApiModelsConfig": "._models",
     "FlextApiProtocols": ".protocols",
-    "FlextApiProtocolsTransports": ".protocols",
+    "FlextApiProtocolsTransports": "._protocols",
     "FlextApiServiceBase": ".base",
     "FlextApiSettings": "._settings",
     "FlextApiTransport": ".transport",

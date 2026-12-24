@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import override
 
-import flext_api
-from flext_api import m, p, s, t
+from flext_api import m, p, r, s, t, u
 
 
 class FlextApiClientBase(s[bool], m.Api.CredentialPortOptions):
@@ -35,11 +34,11 @@ class FlextApiClientBase(s[bool], m.Api.CredentialPortOptions):
 
         """
         if kwargs:
-            flext_api.u.fetch_logger(__name__).info(
+            u.fetch_logger(__name__).info(
                 "Execute called with kwargs keys: %s",
                 list(kwargs.keys()),
             )
-        return flext_api.r[bool].ok(value=True)
+        return r[bool].ok(value=True)
 
 
 __all__: MutableSequence[str] = ["FlextApiClientBase"]
