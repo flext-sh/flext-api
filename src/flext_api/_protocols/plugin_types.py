@@ -11,8 +11,7 @@ from typing import TYPE_CHECKING
 
 from flext_web import p
 
-import flext_api
-from flext_api import t
+from flext_api import r, t
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,7 +45,7 @@ class FlextApiTypesProtocolPlugin:
                 The resulting ``p.Result[bool]``.
 
             """
-            return flext_api.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
         @staticmethod
         def shutdown() -> p.Result[bool]:
@@ -56,7 +55,7 @@ class FlextApiTypesProtocolPlugin:
                 The resulting ``p.Result[bool]``.
 
             """
-            return flext_api.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
     class Plugin(_FlextApiPluginBase, ABC):
         """Base plugin type used by manager APIs."""
@@ -219,10 +218,8 @@ class FlextApiTypesProtocolPlugin:
 
             """
             if not credentials:
-                return flext_api.r[t.JsonMapping].fail("Refresh requires credentials")
-            return flext_api.r[t.JsonMapping].fail(
-                "Refresh not supported by this plugin"
-            )
+                return r[t.JsonMapping].fail("Refresh requires credentials")
+            return r[t.JsonMapping].fail("Refresh not supported by this plugin")
 
         @staticmethod
         def requires_refresh() -> bool:

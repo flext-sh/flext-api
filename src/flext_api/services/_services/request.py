@@ -9,8 +9,7 @@ from __future__ import annotations
 from collections.abc import MutableSequence
 from typing import TYPE_CHECKING
 
-import flext_api
-from flext_api import p
+from flext_api import p, r, u
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
@@ -43,14 +42,14 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         """
         prepared = self._prepare_request(request)
         if prepared.failure:
-            return flext_api.r[p.Api.HttpWireResponse].from_failure(prepared)
+            return r[p.Api.HttpWireResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
-            return flext_api.r[p.Api.HttpWireResponse].ok(
+            return r[p.Api.HttpWireResponse].ok(
                 self._send(request, url, headers, body, extensions)
             )
-        except flext_api.u.Api.transport().nodes.HTTPError as exc:
-            return flext_api.r[p.Api.HttpWireResponse].fail(str(exc))
+        except u.Api.transport().nodes.HTTPError as exc:
+            return r[p.Api.HttpWireResponse].fail(str(exc))
 
     @staticmethod
     def _send(
@@ -66,7 +65,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
-        with flext_api.u.Api.transport().nodes.Client(
+        with u.Api.transport().nodes.Client(
             timeout=request.timeout, verify=request.verify_tls
         ) as client:
             return client.request(
