@@ -9,6 +9,7 @@
 These pages are generated from public modules and their docstrings.
 
 - [flext_api.api](api.md)
+- [flext_api.async_client](async_client.md)
 - [flext_api.base](base.md)
 - [flext_api.cli](cli.md)
 - [flext_api.config_namespace](config_namespace.md)

@@ -57,7 +57,7 @@ required validation.
   classes listed under Module Map above.
 - Public extensions exposed by this project: `FlextApiVersion`, `FlextApiConfig`,
   `FlextApiModelsConfig`, `FlextApiProtocolsTransports`, `FlextApiSettings`, `FlextApi`
-  (+9 more).
+  (+10 more).
 - Library abstraction boundaries: see the project `AGENTS.md` and the referenced parent
   architecture rules.
 

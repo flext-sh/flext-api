@@ -395,6 +395,32 @@ class TestsFlextApiClientPorts:
         tm.that(len(failure), lt=700)
 
     @staticmethod
+    def test_both_ports_answer_the_same_request_alike() -> None:
+        """A service that declares either port gets one answer from one peer."""
+
+        async def ask(
+            port: p.Api.AsyncRequester, request: m.Api.HttpRequest
+        ) -> p.Result[p.Api.HttpResponse]:
+            return await port.request(request)
+
+        seen: list[m.Api.HttpRequest] = []
+        request = m.Api.HttpRequest(method=c.Api.Method.GET, url="/orders")
+        with u.Tests.http_server(b'{"name":"north"}', seen) as base_url:
+            chosen = settings.clone(Api={"base_url": base_url})
+            blocking: p.Api.Requester = FlextApi(runtime_settings=chosen)
+            answers = (
+                tm.ok(blocking.request(request)),
+                tm.ok(
+                    asyncio.run(
+                        ask(FlextApiAsyncClient(runtime_settings=chosen), request)
+                    )
+                ),
+            )
+        tm.that(len(seen), eq=2)
+        tm.that(answers[0].status_code, eq=answers[1].status_code)
+        tm.that(answers[0].content, eq=answers[1].content)
+
+    @staticmethod
     def test_a_long_transfer_budget_is_accepted() -> None:
         """The caller owns the budget; only non-positive values are refused."""
         tm.that(m.Api.HttpRequest(url="/", timeout=1800.0).timeout, eq=1800.0)
