@@ -6,10 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from http import HTTPStatus
+
 import flext_infra
 
 import tests
-from tests import c, p
+from tests import p
 
 
 class TestsFlextApiUtilitiesTransport:
@@ -43,7 +45,7 @@ class TestsFlextApiUtilitiesTransport:
         with tests.u.Api.transport().nodes.Client() as client:
             request = client.build_request("GET", "https://service.example/items")
         response: p.Api.HttpWireResponse = tests.u.Api.transport().nodes.Response(
-            int(c.Web.StatusCode.CONFLICT),
+            HTTPStatus.CONFLICT,
             request=request,
         )
         with flext_infra.FlextInfraTestRunner.nodes.raises(
@@ -51,9 +53,7 @@ class TestsFlextApiUtilitiesTransport:
         ) as caught:
             response.raise_for_status()
         tests.tm.ok(isinstance(caught.value, tests.u.Api.transport().nodes.HTTPError))
-        tests.tm.that(
-            caught.value.response.status_code, eq=int(c.Web.StatusCode.CONFLICT)
-        )
+        tests.tm.that(caught.value.response.status_code, eq=HTTPStatus.CONFLICT)
 
     @staticmethod
     def test_request_error_is_caught_through_the_owner() -> None:

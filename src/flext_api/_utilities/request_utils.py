@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, MutableSequence, Sequence
 
-import flext_web
+import flext_cli
 
 import flext_api
 from flext_api import p, t
@@ -39,13 +39,13 @@ class FlextApiUtilitiesRequestUtils:
                 return flext_api.r[t.Api.RequestBody].ok(data)
             if kwargs is not None and "data" in kwargs and kwargs["data"] is not None:
                 return flext_api.r[t.Api.RequestBody].ok(
-                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                    flext_cli.u.type_adapter(t.Api.RequestBody).validate_python(
                         kwargs["data"]
                     ),
                 )
             if kwargs is not None and "json" in kwargs and kwargs["json"] is not None:
                 return flext_api.r[t.Api.RequestBody].ok(
-                    flext_web.u.type_adapter(t.Api.RequestBody).validate_python(
+                    flext_cli.u.type_adapter(t.Api.RequestBody).validate_python(
                         kwargs["json"]
                     ),
                 )
@@ -76,7 +76,7 @@ class FlextApiUtilitiesRequestUtils:
                         return flext_api.r[Mapping[str, str]].fail(
                             "Headers must be a mapping"
                         )
-                    validated = flext_web.u.str_mapping_adapter().validate_python(
+                    validated = flext_cli.u.str_mapping_adapter().validate_python(
                         headers_value
                     )
                     merged.update(validated)
@@ -100,7 +100,7 @@ class FlextApiUtilitiesRequestUtils:
             """
             if value is None:
                 return None
-            validated: t.JsonValue = flext_web.u.json_value_adapter().validate_python(
+            validated: t.JsonValue = flext_cli.u.json_value_adapter().validate_python(
                 value
             )
             return validated

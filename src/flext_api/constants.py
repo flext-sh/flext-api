@@ -7,12 +7,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_web import FlextWebConstants
+from flext_cli import FlextCliConstants
 
 from flext_api._constants import FlextApiConstantsApi, FlextApiConstantsConfig
 
 
-class FlextApiConstants(FlextWebConstants):
+class FlextApiConstants(FlextCliConstants):
     """FlextApi domain constants extending c via MRO."""
 
     class Api(
