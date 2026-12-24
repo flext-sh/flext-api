@@ -7,19 +7,23 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import TYPE_CHECKING
+from contextlib import nullcontext
+from typing import TYPE_CHECKING, Self
 
 import flext_api
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from types import TracebackType
 
-    from flext_api import p
+    from flext_api import p, t
 
 
 class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
     """Async request execution helpers for FlextApiAsyncClient."""
+
+    _pool: t.Api.AsyncTransport | None
 
     async def request(self, request: p.Api.HttpRequest) -> p.Result[p.Api.HttpResponse]:
         """Execute an async HTTP request from the request model.
@@ -33,22 +37,57 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         """
         return await self._execute_request_async(request, self._send)
 
-    @staticmethod
+    async def __aenter__(self) -> Self:
+        """Open one connection pool reused by every request until exit.
+
+        Returns:
+            This client.
+
+        Raises:
+            RuntimeError: If the pool is already open.
+
+        """
+        if self._pool is not None:
+            msg = "HTTP connection pool is already open"
+            raise RuntimeError(msg)
+        self._pool = flext_api.u.Api.transport().nodes.AsyncClient(
+            verify=self.settings.Api.verify_ssl,
+            trust_env=self.settings.Api.trust_env,
+        )
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Close the pool opened by ``__aenter__``."""
+        pool, self._pool = self._pool, None
+        if pool is not None:
+            await pool.aclose()
+
     async def _send(
+        self,
         request: p.Api.HttpRequest,
         url: str,
         headers: Mapping[str, str],
         body: bytes,
         extensions: Mapping[str, str],
     ) -> p.Api.HttpWireResponse:
-        """Send one prepared request through the asynchronous client.
+        """Send one prepared request through the open pool or a single-use client.
 
         Returns:
             The raw wire response.
 
         """
-        async with flext_api.u.Api.transport().nodes.AsyncClient(
-            timeout=request.timeout, verify=request.verify_tls
+        pool = self._pool
+        async with (
+            nullcontext(pool)
+            if pool is not None and request.verify_tls == self.settings.Api.verify_ssl
+            else flext_api.u.Api.transport().nodes.AsyncClient(
+                verify=request.verify_tls, trust_env=self.settings.Api.trust_env
+            )
         ) as client:
             return await client.request(
                 method=str(request.method),
@@ -56,6 +95,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
                 headers=headers,
                 params=request.query_params,
                 content=body,
+                timeout=request.timeout,
                 extensions=extensions,
             )
 

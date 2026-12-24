@@ -261,6 +261,7 @@ class FlextApiUtilitiesRequestUtils:
                     headers=headers_result.value,
                     query_params=query_result.value,
                     timeout=timeout_result.value,
+                    verify_tls=(request_kwargs or {}).get("verify_tls") is not False,
                 ),
             )
 

@@ -50,8 +50,12 @@ class FlextApiProtocolsRequest:
             ...
 
         @property
-        def timeout(self) -> t.PositiveTimeout:
-            """Request timeout in seconds."""
+        def timeout(self) -> float:
+            """Structural member projected from the owning model.
+
+            Request timeout in seconds; the caller owns the budget, so long
+            transfers are not capped.
+            """
             ...
 
         @property

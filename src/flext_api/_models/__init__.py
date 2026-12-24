@@ -13,6 +13,7 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from flext_api._models.config import FlextApiModelsConfig
+    from flext_api._models.ports import FlextApiModelsPorts
     from flext_api._models.request import FlextApiModelsRequest
     from flext_api._models.response import FlextApiModelsResponse
     from flext_api._models.storage import FlextApiModelsStorage
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApiModelsConfig": ".config",
+    "FlextApiModelsPorts": ".ports",
     "FlextApiModelsRequest": ".request",
     "FlextApiModelsResponse": ".response",
     "FlextApiModelsStorage": ".storage",
@@ -28,6 +30,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 }
 __all__ = (
     "FlextApiModelsConfig",
+    "FlextApiModelsPorts",
     "FlextApiModelsRequest",
     "FlextApiModelsResponse",
     "FlextApiModelsStorage",

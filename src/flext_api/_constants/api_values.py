@@ -63,6 +63,10 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     HEADER_ACCEPT: ClassVar[str] = "Accept"
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
+    DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
+        FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
+        FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,
+    })
     REQUEST_EXTENSION_SNI_HOSTNAME: ClassVar[str] = "sni_hostname"
     VALIDATION_LIMITS: ClassVar[Mapping[str, t.Numeric]] = MappingProxyType({
         "MAX_URL_LENGTH": MAX_URL_LENGTH,

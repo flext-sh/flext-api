@@ -48,8 +48,15 @@ class FlextApiModelsRequest:
             m.Field(description="Query parameters"),
         ] = None
         timeout: Annotated[
-            t.PositiveTimeout,
-            m.Field(description="Request timeout in seconds"),
+            float,
+            m.Field(
+                gt=0,
+                allow_inf_nan=False,
+                description=(
+                    "Request timeout in seconds; the caller owns the budget, so "
+                    "long transfers are not capped"
+                ),
+            ),
         ] = float(c.Api.DEFAULT_TIMEOUT)
         verify_tls: Annotated[
             bool,

@@ -12,12 +12,14 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
+    from tests.unit.test_client_ports import TestsFlextApiClientPorts
     from tests.unit.test_model_contract import TestsFlextApiModelContract
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "TestsFlextApiClientPorts": ".test_client_ports",
     "TestsFlextApiModelContract": ".test_model_contract",
 }
-__all__ = ("TestsFlextApiModelContract",)
+__all__ = ("TestsFlextApiClientPorts", "TestsFlextApiModelContract")
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

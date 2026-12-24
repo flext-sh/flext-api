@@ -10,6 +10,7 @@ from __future__ import annotations
 from flext_web import FlextWebUtilities
 
 from flext_api._utilities import (
+    FlextApiUtilitiesExchange,
     FlextApiUtilitiesRequestUtils,
     FlextApiUtilitiesSerializers,
     FlextApiUtilitiesTransport,
@@ -23,6 +24,7 @@ class FlextApiUtilities(FlextWebUtilities):
         FlextApiUtilitiesRequestUtils,
         FlextApiUtilitiesSerializers,
         FlextApiUtilitiesTransport,
+        FlextApiUtilitiesExchange,
     ):
         """API-specific utility namespace."""
 

@@ -16,6 +16,7 @@ from flext_cli import FlextCliProtocols
 from flext_api._protocols import (
     FlextApiProtocolPlugins,
     FlextApiProtocolsConfig,
+    FlextApiProtocolsPorts,
     FlextApiProtocolsRequest,
     FlextApiProtocolsResponse,
     FlextApiProtocolsSerialization,
@@ -37,6 +38,7 @@ class FlextApiProtocols(FlextCliProtocols):
         FlextApiProtocolsTransports,
         FlextApiProtocolsWebhook,
         FlextApiProtocolsConfig,
+        FlextApiProtocolsPorts,
     ):
         """API-specific protocol namespace.
 

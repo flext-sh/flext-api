@@ -59,6 +59,10 @@ class FlextApiSettings(FlextSettings):
             bool,
             m.Field(description="Enable TLS certificate check"),
         ] = True
+        trust_env: Annotated[
+            bool,
+            m.Field(description="Read proxies and netrc from the environment"),
+        ] = True
         default_headers: Mapping[str, str] = m.Field(
             default_factory=dict[str, str],
             description="Default headers applied to all requests",

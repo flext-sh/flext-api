@@ -32,6 +32,8 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         @property
         def settings(self) -> FlextApiSettings: ...
 
+        credentials: p.Api.CallCredentials | None
+
     def _build_url(self, path: str) -> p.Result[str]:
         """Build full URL from base_url and path.
 
@@ -54,6 +56,31 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         if path_stripped.startswith(separator):
             return flext_api.r[str].ok(f"{base}{path_stripped}")
         return flext_api.r[str].ok(f"{base}{separator}{path_stripped}")
+
+    def _credential_headers(
+        self, url: str, request_headers: Mapping[str, str]
+    ) -> p.Result[Mapping[str, str]]:
+        """Read the injected credentials for a call to the configured origin.
+
+        Absolute URLs of another origin never receive them, and a header the
+        caller set explicitly is never replaced.
+
+        Returns:
+            The credential headers to add, or the credential failure.
+
+        """
+        if self.credentials is None or not flext_api.u.Api.same_origin(
+            url, self.settings.Api.base_url.strip()
+        ):
+            return flext_api.r[Mapping[str, str]].ok({})
+        explicit = {name.lower() for name in request_headers}
+        return self.credentials.call_headers().map(
+            lambda headers: {
+                name: value
+                for name, value in headers.items()
+                if name.lower() not in explicit
+            }
+        )
 
     def _prepare_request(
         self,
@@ -82,8 +109,16 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             ].from_failure(
                 body_result,
             )
+        credential_result = self._credential_headers(url_result.value, request.headers)
+        if credential_result.failure:
+            return flext_api.r[
+                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
+            ].from_failure(
+                credential_result,
+            )
         headers: Mapping[str, str] = {
             **self.settings.Api.default_headers,
+            **credential_result.value,
             **request.headers,
         }
         extensions: Mapping[str, str] = (

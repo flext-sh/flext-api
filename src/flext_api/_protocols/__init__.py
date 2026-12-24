@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from flext_api._protocols.plugin_manager import FlextApiProtocolPluginManager
     from flext_api._protocols.plugin_types import FlextApiTypesProtocolPlugin
     from flext_api._protocols.plugins import FlextApiProtocolPlugins
+    from flext_api._protocols.ports import FlextApiProtocolsPorts
     from flext_api._protocols.request import FlextApiProtocolsRequest
     from flext_api._protocols.response import FlextApiProtocolsResponse
     from flext_api._protocols.serialization import FlextApiProtocolsSerialization
@@ -37,6 +38,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApiProtocolsConfig": ".config",
     "FlextApiProtocolsGrpc": ".base_grpc",
     "FlextApiProtocolsHttpClient": ".base_http",
+    "FlextApiProtocolsPorts": ".ports",
     "FlextApiProtocolsRequest": ".request",
     "FlextApiProtocolsResources": ".base_resources",
     "FlextApiProtocolsResponse": ".response",
@@ -55,6 +57,7 @@ __all__ = (
     "FlextApiProtocolsConfig",
     "FlextApiProtocolsGrpc",
     "FlextApiProtocolsHttpClient",
+    "FlextApiProtocolsPorts",
     "FlextApiProtocolsRequest",
     "FlextApiProtocolsResources",
     "FlextApiProtocolsResponse",
