@@ -8,10 +8,7 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-import flext_web
-
-import flext_api
-from flext_api import p, t
+from flext_api import c, p, r, t, u
 
 
 class FlextApiClientCodec:
@@ -46,7 +43,7 @@ class FlextApiClientCodec:
             result = strategy(response)
             if result.success:
                 return result
-        return flext_api.r[t.Api.ResponseBody].fail(
+        return r[t.Api.ResponseBody].fail(
             "Failed to deserialize response body: no valid format found",
         )
 
@@ -60,7 +57,7 @@ class FlextApiClientCodec:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
         """
-        return flext_api.r[t.Api.ResponseBody].ok(response.content)
+        return r[t.Api.ResponseBody].ok(response.content)
 
     @staticmethod
     def _deserialize_json(
@@ -72,29 +69,28 @@ class FlextApiClientCodec:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
         """
-        json_result = flext_api.u.Cli.json_loads(response.content)
+        json_result = u.Cli.json_loads(response.content)
         if json_result.failure:
             return (
-                flext_api
-                .r[t.Api.ResponseBody]
+                r[t.Api.ResponseBody]
                 .from_failure(json_result)
                 .map_error(
                     lambda error: f"JSON deserialization failed: {error}",
                 )
             )
         try:
-            validated: p.Result[t.Api.ResponseBody] = flext_api.u.validate_value(
-                flext_web.u.type_adapter(t.Api.ResponseBody),
+            validated: p.Result[t.Api.ResponseBody] = u.validate_value(
+                u.type_adapter(t.Api.ResponseBody),
                 json_result.value,
             )
         except (
             ValueError,
             TypeError,
             KeyError,
-            flext_api.u.Api.transport().nodes.HTTPError,
+            u.Api.transport().nodes.HTTPError,
             ConnectionError,
         ) as exc:
-            return flext_api.r[t.Api.ResponseBody].fail_op("JSON deserialization", exc)
+            return r[t.Api.ResponseBody].fail_op("JSON deserialization", exc)
         else:
             return validated
 
@@ -108,7 +104,7 @@ class FlextApiClientCodec:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
         """
-        return flext_api.r[t.Api.ResponseBody].ok(response.text)
+        return r[t.Api.ResponseBody].ok(response.text)
 
     @staticmethod
     def _serialize_body(body: t.Api.RequestBody | None) -> p.Result[bytes]:
@@ -120,18 +116,16 @@ class FlextApiClientCodec:
         """
         result: p.Result[bytes]
         if body is None or (isinstance(body, dict) and not body):
-            result = flext_api.r[bytes].ok(b"")
+            result = r[bytes].ok(b"")
         elif isinstance(body, bytes):
-            result = flext_api.r[bytes].ok(body)
+            result = r[bytes].ok(body)
         elif isinstance(body, str):
-            result = flext_api.r[bytes].ok(body.encode(flext_api.c.DEFAULT_ENCODING))
+            result = r[bytes].ok(body.encode(c.DEFAULT_ENCODING))
         else:
             try:
-                result = flext_api.r[bytes].ok(
-                    flext_web.u.json_value_adapter().dump_json(body)
-                )
-            except flext_api.c.EXC_TYPE_VALIDATION as exc:
-                result = flext_api.r[bytes].fail(
+                result = r[bytes].ok(u.json_value_adapter().dump_json(body))
+            except c.EXC_TYPE_VALIDATION as exc:
+                result = r[bytes].fail(
                     f"Failed to serialize body: {exc}",
                     exception=exc,
                 )

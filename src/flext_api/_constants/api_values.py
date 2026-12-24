@@ -11,8 +11,8 @@ from http import HTTPMethod
 from types import MappingProxyType
 from typing import ClassVar
 
+from flext_cli import t
 from flext_core import c
-from flext_web import t
 
 from flext_api._constants import FlextApiConstantsEnums
 

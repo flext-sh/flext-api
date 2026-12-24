@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from typing import override
 
-import examples
-import flext_api
-from examples import p, t
-from flext_api import FlextApiServiceBase
+from examples import c, m, p, r, settings, t, u
+from flext_api import FlextApi, FlextApiServiceBase
 
 
 class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
@@ -20,7 +18,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
     @staticmethod
     def _emit(message: t.JsonValue) -> None:
         """Render example output through the canonical CLI facade."""
-        examples.u.Cli.formatters_print(str(message))
+        u.Cli.formatters_print(str(message))
 
     @staticmethod
     def build_request() -> p.Result[p.Api.HttpRequest]:
@@ -30,13 +28,13 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             The resulting ``p.Result[p.Api.HttpRequest]``.
 
         """
-        return examples.u.Api.RequestUtils.build_request_payload(
-            method=examples.c.Api.Method.GET,
-            url=f"{examples.settings.Api.base_url.rstrip('/')}/resources",
-            headers={"accept": examples.c.Api.ContentType.JSON.value},
+        return u.Api.RequestUtils.build_request_payload(
+            method=c.Api.Method.GET,
+            url=f"{settings.Api.base_url.rstrip('/')}/resources",
+            headers={"accept": c.Api.ContentType.JSON.value},
             request_kwargs={
                 "params": {"page": 1, "active": True},
-                "timeout": examples.settings.Api.timeout,
+                "timeout": settings.Api.timeout,
             },
         )
 
@@ -49,18 +47,16 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
 
         """
         response_payload: t.JsonMapping = {
-            "status_code": examples.c.Api.HTTP_SUCCESS_MIN,
+            "status_code": c.Api.HTTP_SUCCESS_MIN,
             "body": {
                 "method": str(request.method),
                 "url": request.url,
                 "headers": dict(request.headers),
             },
-            examples.c.ContextKey.REQUEST_ID: "example-request",
+            c.ContextKey.REQUEST_ID: "example-request",
         }
-        response_result: p.Result[p.Api.HttpResponse] = examples.r[
-            p.Api.HttpResponse
-        ].ok(
-            examples.m.Api.HttpResponse.model_validate(response_payload),
+        response_result: p.Result[p.Api.HttpResponse] = r[p.Api.HttpResponse].ok(
+            m.Api.HttpResponse.model_validate(response_payload),
         )
         return response_result
 
@@ -77,18 +73,16 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
 
         self._emit("\n1. Setup via s/base.py")
         runtime_snapshot: t.JsonValue = {
-            "base_url": examples.settings.Api.base_url,
-            "timeout": examples.settings.Api.timeout,
-            "verify_ssl": examples.settings.Api.verify_ssl,
+            "base_url": settings.Api.base_url,
+            "timeout": settings.Api.timeout,
+            "verify_ssl": settings.Api.verify_ssl,
         }
         self._emit(runtime_snapshot)
 
-        api = flext_api.FlextApi()
+        api = FlextApi()
         execute_result = api.execute(example="basic-usage")
         if execute_result.failure:
-            execute_failure: p.Result[t.JsonMapping] = examples.r[
-                t.JsonMapping
-            ].from_failure(
+            execute_failure: p.Result[t.JsonMapping] = r[t.JsonMapping].from_failure(
                 execute_result,
             )
             return execute_failure
@@ -97,9 +91,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
         self._emit("\n2. Request normalization via u.Api.RequestUtils")
         request_result = self.build_request()
         if request_result.failure:
-            request_failure: p.Result[t.JsonMapping] = examples.r[
-                t.JsonMapping
-            ].from_failure(
+            request_failure: p.Result[t.JsonMapping] = r[t.JsonMapping].from_failure(
                 request_result,
             )
             return request_failure
@@ -109,9 +101,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
         self._emit("\n3. Pydantic 2 models via m.Api")
         response_result = self.build_response(request)
         if response_result.failure:
-            response_failure: p.Result[t.JsonMapping] = examples.r[
-                t.JsonMapping
-            ].from_failure(
+            response_failure: p.Result[t.JsonMapping] = r[t.JsonMapping].from_failure(
                 response_result,
             )
             return response_failure
@@ -123,8 +113,8 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
         self._emit("\n4. Railway result ergonomics")
         self._emit(
             "Result contract: "
-            f"ok.success={examples.r[str].ok('ready').success}, "
-            f"fail.failure={examples.r[str].fail('example failure').failure}",
+            f"ok.success={r[str].ok('ready').success}, "
+            f"fail.failure={r[str].fail('example failure').failure}",
         )
 
         summary: t.JsonMapping = {
@@ -134,7 +124,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             "result_contract": "public-r",
         }
         self._emit("\nExamples completed")
-        summary_result: p.Result[t.JsonMapping] = examples.r[t.JsonMapping].ok(summary)
+        summary_result: p.Result[t.JsonMapping] = r[t.JsonMapping].ok(summary)
         return summary_result
 
     @classmethod

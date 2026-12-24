@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 resolution-markers = [
     "sys_platform == 'linux'",
@@ -32,15 +32,13 @@ overrides = [
     { name = "flext-core", git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev" },
     { name = "flext-infra", git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev" },
     { name = "flext-tests", git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev" },
-    { name = "flext-web", git = "https://github.com/flext-sh/flext-web.git?rev=0.12.0-dev" },
-    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=8de14ffe4873b407a7ce29be789c03a7d7ff50aa" },
+    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=94d01ea9803ab81c0322622f91a29bdd72000993" },
 ]
 excludes = [
     { package = { name = "flext-cli" }, dependencies = ["flext-api"] },
     { package = { name = "flext-core" }, dependencies = ["flext-api"] },
     { package = { name = "flext-infra" }, dependencies = ["flext-api"] },
     { package = { name = "flext-tests" }, dependencies = ["flext-api"] },
-    { package = { name = "flext-web" }, dependencies = ["flext-api"] },
 ]
 
 [[package]]
@@ -388,24 +386,6 @@ wheels = [
 ]
 
 [[package]]
-name = "fastapi"
-version = "0.168.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "annotated-doc" },
-    { name = "anyio" },
-    { name = "opentelemetry-api" },
-    { name = "pydantic" },
-    { name = "starlette" },
-    { name = "typing-extensions" },
-    { name = "typing-inspection" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/55/bd/f8baf322449c82a5482d7a14255fead0ce1f8466e7c609f905270c8a3f2c/fastapi-0.168.0.tar.gz", hash = "sha256:7f7f382445916c61eea70106ba4929099f661c17caf63f4e1d05e8013ec4e78d", size = 565019, upload-time = "2026-12-11T22:46:17.484Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl", hash = "sha256:9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98", size = 162023, upload-time = "2026-12-11T22:46:15.92Z" },
-]
-
-[[package]]
 name = "filelock"
 version = "4.5.3"
 source = { registry = "https://pypi.org/simple" }
@@ -421,7 +401,6 @@ source = { editable = "." }
 dependencies = [
     { name = "flext-cli" },
     { name = "flext-core" },
-    { name = "flext-web" },
     { name = "httpx2" },
 ]
 
@@ -493,7 +472,6 @@ dev = [
 requires-dist = [
     { name = "flext-cli", git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev" },
     { name = "flext-core", git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev" },
-    { name = "flext-web", git = "https://github.com/flext-sh/flext-web.git?rev=0.12.0-dev" },
     { name = "httpx2", specifier = ">=2.16.0" },
 ]
 
@@ -565,7 +543,7 @@ dev = [
 [[package]]
 name = "flext-cli"
 version = "0.12.1"
-source = { git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev#962a2a7fc141e907433d52be0479db4929e237b1" }
+source = { git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev#aacc358da76171cf1ada861ee31e70981c738cc2" }
 dependencies = [
     { name = "click" },
     { name = "defusedxml" },
@@ -588,7 +566,7 @@ dependencies = [
 [[package]]
 name = "flext-core"
 version = "0.12.13"
-source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#5757b06a8d58c026e9c2a4ae9039c0036d24d870" }
+source = { git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev#b6ff3593aa122a7af8e92c18826b360898e402fe" }
 dependencies = [
     { name = "annotated-types" },
     { name = "packaging" },
@@ -603,7 +581,7 @@ dependencies = [
 [[package]]
 name = "flext-infra"
 version = "0.12.20"
-source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#1ed1d08c548fa82e65fc1e2915ca4dd01a0836b8" }
+source = { git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev#cc6b57be13a0e80568e11ae07d6e93ff160ffdee" }
 dependencies = [
     { name = "defusedxml" },
     { name = "flext-cli" },
@@ -629,7 +607,7 @@ dependencies = [
 [[package]]
 name = "flext-tests"
 version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#15675fba6259945871f3a783d751c040b0647059" }
+source = { git = "https://github.com/flext-sh/flext-tests.git?rev=0.12.0-dev#27c1d9a5d19263e47acb8b833392af17e3b66e93" }
 dependencies = [
     { name = "docker" },
     { name = "flext-cli" },
@@ -650,17 +628,6 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "python-on-whales" },
     { name = "starlette" },
-]
-
-[[package]]
-name = "flext-web"
-version = "0.12.0"
-source = { git = "https://github.com/flext-sh/flext-web.git?rev=0.12.0-dev#d8dda749ee4199847cc1d239e8c39c50fe9e64d0" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "flext-cli" },
-    { name = "flext-core" },
-    { name = "uvicorn" },
 ]
 
 [[package]]
@@ -1259,18 +1226,6 @@ wheels = [
 ]
 
 [[package]]
-name = "opentelemetry-api"
-version = "1.46.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/7d/b0/99de1d44362c8cafb4ea383f28274fd5af2c06ca538983c912e1f9a6ec67/opentelemetry_api-1.46.1.tar.gz", hash = "sha256:070965952c8c5c5fe4784b19c1a413aaa9d4f9e0651bc3cbac4aa8a74888acd9", size = 85301, upload-time = "2026-12-04T21:26:03.53Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl", hash = "sha256:d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5", size = 65371, upload-time = "2026-12-04T21:25:41.64Z" },
-]
-
-[[package]]
 name = "packaging"
 version = "26.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1781,7 +1736,7 @@ wheels = [
 [[package]]
 name = "rope"
 version = "1.15.2+dc.13"
-source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=8de14ffe4873b407a7ce29be789c03a7d7ff50aa#8de14ffe4873b407a7ce29be789c03a7d7ff50aa" }
+source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=94d01ea9803ab81c0322622f91a29bdd72000993#94d01ea9803ab81c0322622f91a29bdd72000993" }
 dependencies = [
     { name = "pytoolconfig", extra = ["global"] },
 ]
@@ -2258,19 +2213,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e3/05/b17359e1cefb4f909b5e40b1b90a496d987258916dbbf88e842c729f510e/urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63", size = 458972, upload-time = "2026-09-15T19:29:36.253Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3", size = 135717, upload-time = "2026-09-15T19:29:34.577Z" },
-]
-
-[[package]]
-name = "uvicorn"
-version = "0.56.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "click" },
-    { name = "h11" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b5/ed/e5edf642fd8ce51f4695d71ce6ac8a3396bf04ddc0c58fa1e88979096117/uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440", size = 116944, upload-time = "2026-12-07T13:56:52.882Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl", hash = "sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d", size = 88595, upload-time = "2026-12-07T13:56:51.747Z" },
 ]
 
 [[package]]

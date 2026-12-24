@@ -11,8 +11,7 @@ from collections.abc import Mapping, MutableSequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import flext_api
-from flext_api import p, t
+from flext_api import c, m, p, r, t, u
 from flext_api.services._services import FlextApiClientCodec
 
 if TYPE_CHECKING:
@@ -47,16 +46,16 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         api_settings = self.settings.Api
         path_stripped = path.strip()
         if not path_stripped:
-            return flext_api.r[str].fail(flext_api.c.Api.URL_PATH_EMPTY_ERROR)
+            return r[str].fail(c.Api.URL_PATH_EMPTY_ERROR)
         if urlsplit(path_stripped).scheme in {"http", "https"}:
-            return flext_api.r[str].ok(path_stripped)
+            return r[str].ok(path_stripped)
         if not api_settings.base_url.strip():
-            return flext_api.r[str].ok(path_stripped)
-        separator = flext_api.c.Api.URL_PATH_SEPARATOR
+            return r[str].ok(path_stripped)
+        separator = c.Api.URL_PATH_SEPARATOR
         base = api_settings.base_url.strip().rstrip(separator)
         if path_stripped.startswith(separator):
-            return flext_api.r[str].ok(f"{base}{path_stripped}")
-        return flext_api.r[str].ok(f"{base}{separator}{path_stripped}")
+            return r[str].ok(f"{base}{path_stripped}")
+        return r[str].ok(f"{base}{separator}{path_stripped}")
 
     def _credential_headers(self, url: str) -> p.Result[Mapping[str, str]]:
         """Read the injected credentials for a call to the configured origin.
@@ -67,10 +66,10 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             The credential headers to add, or the credential failure.
 
         """
-        if self.credentials is None or not flext_api.u.Api.same_origin(
+        if self.credentials is None or not u.Api.same_origin(
             url, self.settings.Api.base_url.strip()
         ):
-            return flext_api.r[Mapping[str, str]].ok({})
+            return r[Mapping[str, str]].ok({})
         return self.credentials.call_headers()
 
     def _merge_headers(
@@ -109,7 +108,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         url_result = self._build_url(request.url)
         if url_result.failure:
-            return flext_api.r[
+            return r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 url_result,
@@ -119,25 +118,25 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         )
         body_result = self._serialize_body(request_body)
         if body_result.failure:
-            return flext_api.r[
+            return r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 body_result,
             )
         credential_result = self._credential_headers(url_result.value)
         if credential_result.failure:
-            return flext_api.r[
+            return r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 credential_result,
             )
         headers = self._merge_headers(credential_result.value, request.headers)
         extensions: Mapping[str, str] = (
-            {flext_api.c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
+            {c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
             if request.sni_hostname
             else {}
         )
-        return flext_api.r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
+        return r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
             url_result.value,
             headers,
             body_result.value,
@@ -160,11 +159,11 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         prepared = self._prepare_request(request)
         if prepared.failure:
-            return flext_api.r[p.Api.HttpResponse].from_failure(prepared)
+            return r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(send(request, url, headers, body, extensions))
-        except flext_api.u.Api.transport().nodes.HTTPError as exc:
+        except u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     async def _execute_request_async(
@@ -186,13 +185,13 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         """
         prepared = await asyncio.to_thread(self._prepare_request, request)
         if prepared.failure:
-            return flext_api.r[p.Api.HttpResponse].from_failure(prepared)
+            return r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(
                 await send(request, url, headers, body, extensions)
             )
-        except flext_api.u.Api.transport().nodes.HTTPError as exc:
+        except u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     def _handle_response(
@@ -206,15 +205,15 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
 
         """
         return self._deserialize_body(response).flat_map(
-            lambda body: flext_api.u.try_(
-                lambda: flext_api.m.Api.HttpResponse(
+            lambda body: u.try_(
+                lambda: m.Api.HttpResponse(
                     status_code=response.status_code,
                     headers=dict(response.headers),
                     body=body,
                     content=response.content,
                     request_id="",
                 ),
-                catch=(flext_api.c.ValidationError, ValueError, TypeError),
+                catch=(c.ValidationError, ValueError, TypeError),
             ).map_error(lambda exc: f"Response model validation failed: {exc}"),
         )
 
@@ -229,7 +228,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             The resulting ``p.Result[p.Api.HttpResponse]``.
 
         """
-        return flext_api.r[p.Api.HttpResponse].fail_op(op, exc)
+        return r[p.Api.HttpResponse].fail_op(op, exc)
 
 
 __all__: MutableSequence[str] = ["FlextApiClientBaseRequest"]

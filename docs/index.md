@@ -1,5 +1,7 @@
 # flext-api Documentation
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Start Here](#start-here)
@@ -10,12 +12,10 @@
 
 <!-- TOC END -->
 
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
-
 - Version: `0.12.0`
 - Project class: `domain`
 - Package: `flext_api`
-- Description: FLEXT API - High-Performance REST API with FastAPI
+- Description: FLEXT API - Typed HTTP Client
 
 This project portal is generated from `pyproject.toml`, package exports, and real
 docstrings.
