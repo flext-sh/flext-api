@@ -50,20 +50,21 @@ class FlextApiProtocolsRequest:
             ...
 
         @property
-        def timeout(self) -> float:
+        def timeout(self) -> float | None:
             """Structural member projected from the owning model.
 
-            Request timeout in seconds; the caller owns the budget, so long
-            transfers are not capped.
+            Request timeout in seconds; the client settings apply when absent, and
+            long transfers are not capped.
             """
             ...
 
         @property
-        def verify_tls(self) -> bool:
+        def verify_tls(self) -> bool | None:
             """Structural member projected from the owning model.
 
-            Verify the TLS certificate chain and hostname. Disable only for a
-            service that declares a self-signed certificate.
+            Verify the TLS certificate chain and hostname; the client settings apply
+            when absent. Disable only for a service that declares a self-signed
+            certificate.
             """
             ...
 

@@ -112,10 +112,11 @@ class TestsFlextApiModelContract:
         )
 
     @staticmethod
-    def test_http_request_verifies_tls_by_default() -> None:
-        """A request verifies the TLS chain unless the caller opts out."""
+    def test_http_request_leaves_tls_to_the_client_settings() -> None:
+        """A request without a policy defers to settings, which verify by default."""
         request = tests.m.Api.HttpRequest.model_validate({"url": "https://example.com"})
-        tests.tm.that(request.verify_tls, eq=True)
+        tests.tm.that(request.verify_tls, none=True)
+        tests.tm.that(tests.FlextApiSettings().Api.verify_ssl, eq=True)
 
     @staticmethod
     def test_http_request_allows_a_declared_self_signed_target() -> None:

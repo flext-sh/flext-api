@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping, MutableSequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -57,13 +58,10 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             return flext_api.r[str].ok(f"{base}{path_stripped}")
         return flext_api.r[str].ok(f"{base}{separator}{path_stripped}")
 
-    def _credential_headers(
-        self, url: str, request_headers: Mapping[str, str]
-    ) -> p.Result[Mapping[str, str]]:
+    def _credential_headers(self, url: str) -> p.Result[Mapping[str, str]]:
         """Read the injected credentials for a call to the configured origin.
 
-        Absolute URLs of another origin never receive them, and a header the
-        caller set explicitly is never replaced.
+        Absolute URLs of another origin never receive them.
 
         Returns:
             The credential headers to add, or the credential failure.
@@ -73,14 +71,31 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             url, self.settings.Api.base_url.strip()
         ):
             return flext_api.r[Mapping[str, str]].ok({})
-        explicit = {name.lower() for name in request_headers}
-        return self.credentials.call_headers().map(
-            lambda headers: {
-                name: value
-                for name, value in headers.items()
-                if name.lower() not in explicit
-            }
-        )
+        return self.credentials.call_headers()
+
+    def _merge_headers(
+        self, credentials: Mapping[str, str], request: Mapping[str, str]
+    ) -> Mapping[str, str]:
+        """Merge the header sources by name, ignoring case; the last one wins.
+
+        Returns:
+            Defaults, overridden by credentials, overridden by the request.
+
+        """
+        merged: dict[str, tuple[str, str]] = {}
+        for source in (self.settings.Api.default_headers, credentials, request):
+            merged.update({name.lower(): (name, source[name]) for name in source})
+        return dict(merged.values())
+
+    def _timeout(self, request: p.Api.HttpRequest) -> float:
+        """Return the request budget, or the configured one when absent."""
+        timeout = request.timeout
+        return self.settings.Api.timeout if timeout is None else timeout
+
+    def _verify_tls(self, request: p.Api.HttpRequest) -> bool:
+        """Return the request TLS policy, or the configured one when absent."""
+        verify = request.verify_tls
+        return self.settings.Api.verify_ssl if verify is None else verify
 
     def _prepare_request(
         self,
@@ -109,18 +124,14 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             ].from_failure(
                 body_result,
             )
-        credential_result = self._credential_headers(url_result.value, request.headers)
+        credential_result = self._credential_headers(url_result.value)
         if credential_result.failure:
             return flext_api.r[
                 tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
             ].from_failure(
                 credential_result,
             )
-        headers: Mapping[str, str] = {
-            **self.settings.Api.default_headers,
-            **credential_result.value,
-            **request.headers,
-        }
+        headers = self._merge_headers(credential_result.value, request.headers)
         extensions: Mapping[str, str] = (
             {flext_api.c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
             if request.sni_hostname
@@ -166,11 +177,14 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
     ) -> p.Result[p.Api.HttpResponse]:
         """Async counterpart of ``_execute_request`` with the same contract.
 
+        The credential port is synchronous and may call its issuer, so the
+        preparation runs in a worker thread instead of blocking the event loop.
+
         Returns:
             The decoded response or the first failure.
 
         """
-        prepared = self._prepare_request(request)
+        prepared = await asyncio.to_thread(self._prepare_request, request)
         if prepared.failure:
             return flext_api.r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value

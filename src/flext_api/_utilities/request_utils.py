@@ -21,29 +21,6 @@ class FlextApiUtilitiesRequestUtils:
         """Request utilities for HTTP request components."""
 
         @staticmethod
-        def coerce_positive_timeout(timeout_value: float | str) -> p.Result[float]:
-            """Coerce a timeout value to a positive float.
-
-            Args:
-                timeout_value: Timeout as number or numeric string.
-
-            Returns:
-                Positive timeout or error result.
-
-            """
-            try:
-                timeout_float = float(timeout_value)
-            except flext_api.c.EXC_TYPE_VALIDATION:
-                return flext_api.r[float].fail(
-                    f"Invalid timeout value: {timeout_value}"
-                )
-            if timeout_float <= 0:
-                return flext_api.r[float].fail(
-                    "Invalid timeout value: must be positive"
-                )
-            return flext_api.r[float].ok(timeout_float)
-
-        @staticmethod
         def extract_body_from_kwargs(
             data: t.Api.RequestBody | None,
             kwargs: t.Api.RequestKwargs | None,
@@ -127,33 +104,6 @@ class FlextApiUtilitiesRequestUtils:
                 value
             )
             return validated
-
-        @staticmethod
-        def validate_and_extract_timeout(
-            timeout: float | str | None,
-            kwargs: t.Api.RequestKwargs | None,
-        ) -> p.Result[float]:
-            """Validate and extract the timeout from a value or request kwargs.
-
-            Args:
-                timeout: Explicit timeout value, or ``None``.
-                kwargs: Request kwargs possibly holding a ``timeout`` entry.
-
-            Returns:
-                Positive timeout or error result.
-
-            """
-            request_utils = FlextApiUtilitiesRequestUtils.RequestUtils
-            if timeout is not None:
-                return request_utils.coerce_positive_timeout(timeout)
-            if kwargs and "timeout" in kwargs:
-                timeout_value = kwargs["timeout"]
-                if not isinstance(timeout_value, (int, float, str)):
-                    return flext_api.r[float].fail(
-                        f"Invalid timeout value: {timeout_value}"
-                    )
-                return request_utils.coerce_positive_timeout(timeout_value)
-            return flext_api.r[float].ok(float(flext_api.c.DEFAULT_TIMEOUT_SECONDS))
 
         @staticmethod
         def extract_query_params(
@@ -244,25 +194,20 @@ class FlextApiUtilitiesRequestUtils:
             headers_result = request_utils.merge_headers(headers, request_kwargs)
             if headers_result.failure:
                 return flext_api.r[p.Api.HttpRequest].from_failure(headers_result)
-            timeout_result = request_utils.validate_and_extract_timeout(
-                None,
-                request_kwargs,
-            )
-            if timeout_result.failure:
-                return flext_api.r[p.Api.HttpRequest].from_failure(timeout_result)
             query_result = request_utils.extract_query_params(request_kwargs)
             if query_result.failure:
                 return flext_api.r[p.Api.HttpRequest].from_failure(query_result)
+            options = request_kwargs or {}
             return flext_api.r[p.Api.HttpRequest].create_from_callable(
-                lambda: flext_api.m.Api.HttpRequest(
-                    method=method,
-                    url=url,
-                    body=body_result.value,
-                    headers=headers_result.value,
-                    query_params=query_result.value,
-                    timeout=timeout_result.value,
-                    verify_tls=(request_kwargs or {}).get("verify_tls") is not False,
-                ),
+                lambda: flext_api.m.Api.HttpRequest.model_validate({
+                    "method": method,
+                    "url": url,
+                    "body": body_result.value,
+                    "headers": headers_result.value,
+                    "query_params": query_result.value,
+                    "timeout": options.get("timeout"),
+                    "verify_tls": options.get("verify_tls"),
+                }),
             )
 
 

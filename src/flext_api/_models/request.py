@@ -48,25 +48,26 @@ class FlextApiModelsRequest:
             m.Field(description="Query parameters"),
         ] = None
         timeout: Annotated[
-            float,
+            float | None,
             m.Field(
                 gt=0,
                 allow_inf_nan=False,
                 description=(
-                    "Request timeout in seconds; the caller owns the budget, so "
-                    "long transfers are not capped"
+                    "Request timeout in seconds; the client settings apply when "
+                    "absent, and long transfers are not capped"
                 ),
             ),
-        ] = float(c.Api.DEFAULT_TIMEOUT)
+        ] = None
         verify_tls: Annotated[
-            bool,
+            bool | None,
             m.Field(
                 description=(
-                    "Verify the TLS certificate chain and hostname. Disable only "
-                    "for a service that declares a self-signed certificate."
+                    "Verify the TLS certificate chain and hostname; the client "
+                    "settings apply when absent. Disable only for a service that "
+                    "declares a self-signed certificate."
                 ),
             ),
-        ] = True
+        ] = None
         sni_hostname: Annotated[
             str | None,
             m.Field(

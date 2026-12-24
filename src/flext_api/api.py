@@ -261,11 +261,7 @@ class FlextApi(s[bool], m.Api.CredentialPortOptions):
                 url=url,
                 data=data,
                 headers=headers,
-                request_kwargs={
-                    "timeout": self.settings.Api.timeout,
-                    "verify_tls": self.settings.Api.verify_ssl,
-                    **(request_kwargs or {}),
-                },
+                request_kwargs=request_kwargs,
             ).flat_map(self.request)
         )
         return chain

@@ -82,20 +82,21 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
 
         """
         pool = self._pool
+        verify = self._verify_tls(request)
         async with (
             nullcontext(pool)
-            if pool is not None and request.verify_tls == self.settings.Api.verify_ssl
+            if pool is not None and verify == self.settings.Api.verify_ssl
             else flext_api.u.Api.transport().nodes.AsyncClient(
-                verify=request.verify_tls, trust_env=self.settings.Api.trust_env
+                verify=verify, trust_env=self.settings.Api.trust_env
             )
         ) as client:
             return await client.request(
                 method=str(request.method),
                 url=url,
                 headers=headers,
-                params=request.query_params,
+                params=request.query_params or None,
                 content=body,
-                timeout=request.timeout,
+                timeout=self._timeout(request),
                 extensions=extensions,
             )
 

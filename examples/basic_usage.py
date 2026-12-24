@@ -30,22 +30,13 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             The resulting ``p.Result[p.Api.HttpRequest]``.
 
         """
-        timeout_result = examples.u.Api.RequestUtils.coerce_positive_timeout(
-            str(examples.settings.Api.timeout),
-        )
-        if timeout_result.failure:
-            timeout_failure: p.Result[p.Api.HttpRequest] = examples.r[
-                examples.m.Api.HttpRequest
-            ].from_failure(timeout_result)
-            return timeout_failure
-
         return examples.u.Api.RequestUtils.build_request_payload(
             method=examples.c.Api.Method.GET,
             url=f"{examples.settings.Api.base_url.rstrip('/')}/resources",
             headers={"accept": examples.c.Api.ContentType.JSON.value},
             request_kwargs={
                 "params": {"page": 1, "active": True},
-                "timeout": timeout_result.value,
+                "timeout": examples.settings.Api.timeout,
             },
         )
 

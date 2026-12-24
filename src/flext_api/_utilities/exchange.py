@@ -65,8 +65,9 @@ class FlextApiUtilitiesExchange:
     ) -> p.Result[TModel]:
         """Require a 2xx status, then parse the wire bytes once into ``model``.
 
-        The failure names the status and never quotes the body, which may echo
-        what the request carried.
+        The failure names the status, or the location and kind of each invalid
+        field. It never quotes the body, which may hold a token or echo what the
+        request carried.
 
         Args:
             response: Received response.
@@ -81,7 +82,20 @@ class FlextApiUtilitiesExchange:
                 f"HTTP {response.status_code}",
                 error_data={"status_code": response.status_code},
             )
-        return flext_api.u.validate_value(model, response.content, from_json=True)
+        try:
+            return flext_api.r[TModel].ok(
+                flext_api.u.type_adapter(model).validate_json(response.content)
+            )
+        except flext_api.c.ValidationError as exc:
+            found = ", ".join(
+                f"{'.'.join(map(str, error['loc'])) or 'body'} ({error['type']})"
+                for error in exc.errors(
+                    include_url=False, include_context=False, include_input=False
+                )
+            )
+        return flext_api.r[TModel].fail(
+            f"response is not a valid {model.__name__}: {found}"
+        )
 
 
 __all__: list[str] = ["FlextApiUtilitiesExchange"]
