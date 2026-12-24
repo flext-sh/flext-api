@@ -49,7 +49,11 @@ class FlextApiSettings(FlextSettings):
         ] = "http://localhost:8000"
         timeout: Annotated[
             float,
-            m.Field(description="Default request timeout in seconds"),
+            m.Field(
+                gt=0,
+                allow_inf_nan=False,
+                description="Default request timeout in seconds",
+            ),
         ] = 30.0
         max_retries: Annotated[
             int,

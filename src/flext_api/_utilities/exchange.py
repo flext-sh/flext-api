@@ -87,11 +87,14 @@ class FlextApiUtilitiesExchange:
                 flext_api.u.type_adapter(model).validate_json(response.content)
             )
         except flext_api.c.ValidationError as exc:
+            # A location may repeat keys of the payload: keep it short and printable.
+            shown = flext_api.c.Api.MAX_REPORTED_ERRORS
             found = ", ".join(
-                f"{'.'.join(map(str, error['loc'])) or 'body'} ({error['type']})"
+                f"{ascii('.'.join(map(str, error['loc'])) or 'body')[1:-1][:80]}"
+                f" ({error['type']})"
                 for error in exc.errors(
                     include_url=False, include_context=False, include_input=False
-                )
+                )[:shown]
             )
         return flext_api.r[TModel].fail(
             f"response is not a valid {model.__name__}: {found}"

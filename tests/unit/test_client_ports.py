@@ -10,6 +10,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
@@ -383,11 +384,29 @@ class TestsFlextApiClientPorts:
             tests.tm.ok(asyncio.run(exchange(base_url)))
 
     @staticmethod
+    def test_a_hostile_payload_key_cannot_flood_or_forge_the_error() -> None:
+        """Keys of the payload are cut short, escaped and limited in number."""
+
+        class Closed(m.StrictModel):
+            """Payload that accepts no other field."""
+
+        content = json.dumps({f"bad\nline{index}": 1 for index in range(500)}).encode()
+        failure = tests.tm.fail(
+            tests.u.Api.decode_response(
+                m.Api.HttpResponse(status_code=200, content=content), Closed
+            )
+        )
+        tests.tm.that(failure, lacks="\n")
+        tests.tm.that(len(failure), lt=700)
+
+    @staticmethod
     def test_a_long_transfer_budget_is_accepted() -> None:
         """The caller owns the budget; only non-positive values are refused."""
         tests.tm.that(m.Api.HttpRequest(url="/", timeout=1800.0).timeout, eq=1800.0)
         with flext_infra.FlextInfraTestRunner.nodes.raises(tests.c.ValidationError):
             m.Api.HttpRequest(url="/", timeout=0.0)
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.c.ValidationError):
+            tests.settings.clone(Api={"timeout": 0.0})
 
     @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("status", "content", "error"),
