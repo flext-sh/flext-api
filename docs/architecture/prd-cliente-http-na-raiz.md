@@ -39,20 +39,26 @@ recusa esse caminho, o consumidor fica sem rota.
 
 A fachada também não oferece o assíncrono por MRO: as partes síncrona e assíncrona
 definem o mesmo método `request`
-([`request.py:23`](../../src/flext_api/services/_services/request.py),
-[`async_request.py:24`](../../src/flext_api/services/_services/async_request.py)),
+([`request.py:27`](../../src/flext_api/services/_services/request.py),
+[`async_request.py:28`](../../src/flext_api/services/_services/async_request.py)),
 uma com `def` e a outra com `async def`, e não podem estar na mesma MRO.
 
 Dois pontos de estrutura somam ao problema:
 
 - `FlextApi` constrói o próprio cliente numa propriedade
-  ([`api.py:36-50`](../../src/flext_api/api.py)); a ADR-019, Decisão 2, diz que `api.py`
-  é só a fachada MRO e não constrói implementação.
+  ([`api.py:37-55`](../../src/flext_api/api.py)); a ADR-019, Decisão 2, diz que `api.py`
+  é só a fachada MRO e não constrói implementação. A porta síncrona `p.Api.Requester` e
+  a porta de credencial `p.Api.CallCredentials` já existem desde a
+  [flext-api #265](https://github.com/flext-sh/flext-api/pull/265)
+  ([`_protocols/ports.py`](../../src/flext_api/_protocols/ports.py)); não há porta
+  assíncrona.
 - As letras `d`, `e`, `h`, `r` e `x` vêm do `flext_web`
   ([`__init__.py:15`](../../src/flext_api/__init__.py)), e `u` e `m` herdam de
   `FlextWebUtilities` e `FlextWebModels`
   ([`utilities.py:19`](../../src/flext_api/utilities.py),
-  [`models.py:21`](../../src/flext_api/models.py)). O cliente instala o servidor web.
+  [`models.py:20`](../../src/flext_api/models.py)), e `flext-web` continua nas
+  dependências ([`pyproject.toml:25`](../../pyproject.toml)). O cliente instala o
+  servidor web.
 
 ## Objetivos
 
@@ -123,9 +129,9 @@ orçamento depende do motor lazy do `flext-core` (PRD do flext-core, C-02).
 
 ## Migração e rollout
 
-1. Integrar a [flext-api #265](https://github.com/flext-sh/flext-api/pull/265) (portas de
-   credencial e requisitante, settings efetivos, conexões reutilizadas), depois da
-   decisão sobre a ADR-040.
+1. Feito: a [flext-api #265](https://github.com/flext-sh/flext-api/pull/265) entrou em
+   `0.12.0-dev` no commit `3db9c909` (portas de credencial e requisitante, settings
+   efetivos, conexões reutilizadas, `httpx2`).
 2. A-02 e A-03 na mesma PR, com testes pelo contrato público (servidor loopback).
 3. A-05: trocar a base `flext-web` pela `flext-cli`, com `make upg` e o consumidor que lê
    uma constante herdada do servidor corrigido na mesma entrega (ADR-040, consequências).
@@ -146,8 +152,8 @@ orçamento depende do motor lazy do `flext-core` (PRD do flext-core, C-02).
 
 | Risco                                                                                   | Resposta                                                                        |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Outra frente tem patches não publicados nos mesmos arquivos da #265                     | A #265 entra primeiro; o resto é refeito sobre ela                              |
-| `verify_ssl=False` passa a valer depois da #265                                         | Procurar a opção em cada consumidor antes do `make upg`                         |
+| Outra frente tinha patches não publicados nos mesmos arquivos da #265                    | Refazê-los sobre `3db9c909`                                                     |
+| `verify_ssl=False` passa a valer com a #265                                             | Procurar a opção em cada consumidor antes do `make upg`                         |
 | A porta assíncrona sem consumidor seria código sem uso                                  | A-03 entra só com o primeiro serviço que a declara                              |
 
 ## Questões em aberto para o operador
@@ -157,13 +163,14 @@ orçamento depende do motor lazy do `flext-core` (PRD do flext-core, C-02).
    consumidor e a classe é a factory da porta.
 2. Nome público da classe assíncrona: manter `FlextApiAsyncClient` ou nomear pela
    capacidade, ao lado de `FlextApi`?
-3. A-06 muda como a fachada recebe o cliente: aceitar agora ou depois da #265?
+3. A-06 muda como a fachada recebe o cliente: aceitar agora, sobre a #265 já integrada,
+   ou junto com A-05?
 
 ## Referências
 
-- Código na revisão `e96370c85a`: [`api.py`](../../src/flext_api/api.py),
+- Código na revisão `3db9c909`: [`api.py`](../../src/flext_api/api.py),
   [`__init__.py`](../../src/flext_api/__init__.py),
   [`services/`](../../src/flext_api/services/), [`pyproject.toml`](../../pyproject.toml).
-- [flext-api #265](https://github.com/flext-sh/flext-api/pull/265), commit `3f1b67dd6`.
+- [flext-api #265](https://github.com/flext-sh/flext-api/pull/265), integrada em `3db9c909`.
 - [flext #1000](https://github.com/flext-sh/flext/pull/1000): ADR-040 e PRD de HTTP de saída.
 - PRD pai: requisitos H-01, H-02, H-06 e H-09.
