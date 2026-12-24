@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from flext_api._protocols import FlextApiProtocolsTransports
     from flext_api._settings import FlextApiSettings, settings
     from flext_api.api import FlextApi, api
+    from flext_api.async_client import FlextApiAsyncClient
     from flext_api.base import FlextApiServiceBase, s
     from flext_api.cli import FlextApiCli, main
     from flext_api.config_namespace import FlextApiConfigNamespace
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApi": ".api",
+    "FlextApiAsyncClient": ".async_client",
     "FlextApiCli": ".cli",
     "FlextApiConfig": "._config",
     "FlextApiConfigNamespace": ".config_namespace",
@@ -83,6 +85,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 }
 __all__ = (
     "FlextApi",
+    "FlextApiAsyncClient",
     "FlextApiCli",
     "FlextApiConfig",
     "FlextApiConfigNamespace",

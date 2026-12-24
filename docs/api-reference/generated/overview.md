@@ -19,14 +19,14 @@
 - Project class: `domain`
 - Keywords: `enterprise`, `flext`, `http`, `rest`, `typed`
 - Main facades: `FlextApiVersion`, `FlextApiConfig`, `FlextApiModelsConfig`,
-  `FlextApiProtocolsTransports`, `FlextApiSettings`, `FlextApi`, `FlextApiServiceBase`,
-  `FlextApiCli` (+7 more)
+  `FlextApiProtocolsTransports`, `FlextApiSettings`, `FlextApi`, `FlextApiAsyncClient`,
+  `FlextApiServiceBase` (+8 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextApiVersion`, `FlextApiConfig`, `config`,
   `FlextApiModelsConfig`, `FlextApiProtocolsTransports`, `FlextApiSettings`, `settings`,
-  `FlextApi`, `FlextApiServiceBase`, `FlextApiCli` (+8 more)
+  `FlextApi`, `FlextApiAsyncClient`, `FlextApiServiceBase` (+9 more)
 - Exported module shortcuts: `api`
-- Generated module pages: `10`
+- Generated module pages: `11`
 
 ## Next Pages
 

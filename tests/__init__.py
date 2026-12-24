@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from flext_api import (
         FlextApi,
+        FlextApiAsyncClient,
         FlextApiCli,
         FlextApiConfig,
         FlextApiConfigNamespace,
@@ -34,11 +35,7 @@ if TYPE_CHECKING:
         main,
         settings,
     )
-    from flext_api.services import (
-        FlextApiAsyncClient,
-        FlextApiClient,
-        FlextApiClientBase,
-    )
+    from flext_api.services import FlextApiClient, FlextApiClientBase
     from tests.base import TestsFlextApiServiceBase, s
     from tests.constants import TestsFlextApiConstants, c
     from tests.models import TestsFlextApiModels, m
@@ -50,7 +47,7 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApi": "flext_api",
-    "FlextApiAsyncClient": "flext_api.services",
+    "FlextApiAsyncClient": "flext_api",
     "FlextApiCli": "flext_api",
     "FlextApiClient": "flext_api.services",
     "FlextApiClientBase": "flext_api.services",

@@ -17,8 +17,6 @@ from flext_api.services._services import FlextApiClientCodec
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-
-if TYPE_CHECKING:
     from flext_api import FlextApiSettings
 
 
@@ -32,7 +30,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         @property
         def settings(self) -> FlextApiSettings: ...
 
-        credentials: p.Api.CallCredentials | None
+        credentials: p.Api.CallCredentials | None = None
 
     def _build_url(self, path: str) -> p.Result[str]:
         """Build full URL from base_url and path.
