@@ -14,8 +14,6 @@ from flext_api._models import (
     FlextApiModelsPorts,
     FlextApiModelsRequest,
     FlextApiModelsResponse,
-    FlextApiModelsStorage,
-    FlextApiModelsWebhook,
 )
 
 
@@ -26,8 +24,6 @@ class FlextApiModels(FlextWebModels):
         FlextApiModelsConfig,
         FlextApiModelsRequest,
         FlextApiModelsResponse,
-        FlextApiModelsStorage,
-        FlextApiModelsWebhook,
         FlextApiModelsPorts,
     ):
         """API domain models namespace."""

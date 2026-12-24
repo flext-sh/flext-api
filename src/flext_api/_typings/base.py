@@ -6,9 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
-import flext_web
 from flext_web import FlextWebTypes
 
 
@@ -31,10 +30,6 @@ class FlextApiTypingsBase:
         | None,
     ]
     "HTTP response as dictionary (status_code, headers, body, request_id)."
-    type WebhookHandler = Callable[
-        [FlextWebTypes.JsonMapping],
-        FlextWebTypes.JsonValue | flext_web.p.Result[bool] | None,
-    ]
     type RequestKwargs = Mapping[
         str,
         Mapping[str, str]
@@ -43,7 +38,6 @@ class FlextApiTypingsBase:
         | float
         | None,
     ]
-    type CacheDict = Mapping[str, FlextWebTypes.Primitives]
 
 
 __all__: list[str] = ["FlextApiTypingsBase"]

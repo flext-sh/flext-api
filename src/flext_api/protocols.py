@@ -14,15 +14,11 @@ from __future__ import annotations
 from flext_cli import FlextCliProtocols
 
 from flext_api._protocols import (
-    FlextApiProtocolPlugins,
     FlextApiProtocolsConfig,
     FlextApiProtocolsPorts,
     FlextApiProtocolsRequest,
     FlextApiProtocolsResponse,
-    FlextApiProtocolsSerialization,
-    FlextApiProtocolsStorage,
     FlextApiProtocolsTransports,
-    FlextApiProtocolsWebhook,
 )
 
 
@@ -30,13 +26,9 @@ class FlextApiProtocols(FlextCliProtocols):
     """Single unified HTTP protocols class extending flext-core FlextProtocols."""
 
     class Api(
-        FlextApiProtocolPlugins,
         FlextApiProtocolsRequest,
         FlextApiProtocolsResponse,
-        FlextApiProtocolsSerialization,
-        FlextApiProtocolsStorage,
         FlextApiProtocolsTransports,
-        FlextApiProtocolsWebhook,
         FlextApiProtocolsConfig,
         FlextApiProtocolsPorts,
     ):

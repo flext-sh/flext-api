@@ -2,7 +2,7 @@
 
 Examples in this folder show the public `flext_api` surface through the local `examples`
 aliases and the typed `s` service base. The goal is to demonstrate request
-normalization, model validation, and response or storage ergonomics without depending on
+normalization, model validation, and response ergonomics without depending on
 an external HTTP service.
 
 ## Example Files
@@ -44,7 +44,7 @@ class FlextApiExamplesDemo(s[t.JsonMapping]):
 
 - `s` for example setup through `base.py` and typed `settings`
 - `FlextApi` for facade ergonomics
-- `m.Api.*` for request, response, and storage models
+- `m.Api.*` for request and response models
 - `u.Api.RequestUtils` for normalized request payload construction
 - `r` and `p.Result` for explicit success and failure flow
 
@@ -53,7 +53,6 @@ class FlextApiExamplesDemo(s[t.JsonMapping]):
 - runtime settings through the local `examples` package
 - request normalization before model parsing
 - Pydantic 2 validation through `m.Api`
-- storage and stats models without ad-hoc helper layers
 - result handling with `success` and `failure`
 
 ## Best Practices

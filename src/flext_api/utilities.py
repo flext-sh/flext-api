@@ -12,7 +12,6 @@ from flext_web import FlextWebUtilities
 from flext_api._utilities import (
     FlextApiUtilitiesExchange,
     FlextApiUtilitiesRequestUtils,
-    FlextApiUtilitiesSerializers,
     FlextApiUtilitiesTransport,
 )
 
@@ -22,7 +21,6 @@ class FlextApiUtilities(FlextWebUtilities):
 
     class Api(
         FlextApiUtilitiesRequestUtils,
-        FlextApiUtilitiesSerializers,
         FlextApiUtilitiesTransport,
         FlextApiUtilitiesExchange,
     ):

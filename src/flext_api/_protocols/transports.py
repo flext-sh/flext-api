@@ -12,27 +12,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from flext_api._protocols import (
-    FlextApiProtocolsBaseStorage,
-    FlextApiProtocolsGrpc,
-    FlextApiProtocolsHttpClient,
-    FlextApiProtocolsResources,
-    FlextApiProtocolsSerializer,
-    FlextApiProtocolsTransport,
-)
-
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-class FlextApiProtocolsTransports(
-    FlextApiProtocolsHttpClient,
-    FlextApiProtocolsBaseStorage,
-    FlextApiProtocolsSerializer,
-    FlextApiProtocolsResources,
-    FlextApiProtocolsTransport,
-    FlextApiProtocolsGrpc,
-):
+class FlextApiProtocolsTransports:
     """FLEXT API transport protocol namespace."""
 
     @runtime_checkable

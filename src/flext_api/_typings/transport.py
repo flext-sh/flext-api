@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_api
-
 if TYPE_CHECKING:
     import httpx2
 
@@ -23,8 +21,6 @@ class FlextApiTypingsTransport:
 
     type SyncTransport = httpx2.Client
     type AsyncTransport = httpx2.AsyncClient
-    type WebhookDeliveryStatus = flext_api.c.Api.WebhookDeliveryStatus | str
-    type WebhookAlgorithm = flext_api.c.Api.WebhookAlgorithm | str
 
 
 __all__: list[str] = ["FlextApiTypingsTransport"]
