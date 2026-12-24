@@ -8,9 +8,10 @@
   dono das formas de publicação (P-02) e dos consumidores; a troca da base `flext-web`
   pela `flext-cli` é uma linha de "rebuilds today" do
   [PRD de reuso hierárquico](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md)
-- **Requisitos de HTTP de saída:** PRD `docs/plans/2026-12-24-outbound-http/plan.md` e
-  ADR-040, propostos na [flext #1000](https://github.com/flext-sh/flext/pull/1000)
-  (R-01 a R-12). Este documento não os repete.
+- **Requisitos de HTTP de saída:** [PRD de HTTP de saída](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-outbound-http/plan.md)
+  (R-01 a R-12) e [ADR-040](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/040-outbound-http-capability-ownership.md),
+  aceita em 24/12 pela [flext #1000](https://github.com/flext-sh/flext/pull/1000). Este
+  documento não os repete.
 - **ADRs donas:** [ADR-019 Decisão 2](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md#decision),
   [ADR-028 Decisão 10](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/028-facade-boundary-orchestrators-declarative-enforcement.md#decision-10)
 
@@ -93,7 +94,7 @@ Dois pontos de estrutura somam ao problema:
 | A-02  | Must       | O cliente assíncrono é publicado na raiz por uma classe declarada num módulo raiz, que compõe por MRO a parte assíncrona e a base comum | PRD pai P-02 (b)          |
 | A-03  | Should     | `p.Api` declara a porta assíncrona ao lado de `p.Api.Requester`, para o serviço do consumidor declarar `t.Port[...]` sem nomear a classe | PRD pai P-02 (c), ADR-019 D2 |
 | A-04  | Must       | Depois de A-01 a A-03, o subpacote `services` não tem rota de consumidor: o codemod reescreve todo import dele para a raiz          | PRD pai P-03                 |
-| A-05  | Must       | As letras e a base de serviço herdam do `flext-cli`; nenhum módulo lê um nome `Web`                                               | ADR-040 item 11 (proposto); PRD de reuso hierárquico |
+| A-05  | Must       | As letras e a base de serviço herdam do `flext-cli`; nenhum módulo lê um nome `Web`                                               | ADR-040 item 11 (aceito); PRD de reuso hierárquico |
 | A-06  | Should     | A fachada recebe o requisitante como porta, com a implementação síncrona como factory, em vez de construí-lo numa propriedade       | ADR-019 D2                   |
 
 ### Não funcionais
@@ -175,5 +176,5 @@ hierárquico, que mediu 668 módulos para `m` e 1.076 para `u` do `flext-api` na
   [`__init__.py`](../../src/flext_api/__init__.py),
   [`services/`](../../src/flext_api/services/), [`pyproject.toml`](../../pyproject.toml).
 - [flext-api #265](https://github.com/flext-sh/flext-api/pull/265), integrada em `3db9c909`.
-- [flext #1000](https://github.com/flext-sh/flext/pull/1000): ADR-040 e PRD de HTTP de saída.
+- [flext #1000](https://github.com/flext-sh/flext/pull/1000): ADR-040 e PRD de HTTP de saída, integrados.
 - PRD pai: requisitos P-01, P-02, P-03 e P-05.
