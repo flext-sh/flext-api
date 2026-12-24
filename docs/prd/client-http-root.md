@@ -4,11 +4,11 @@
 - **Owner:** FLEXT operator
 - **Decision date:** 2026-12-24
 - **Target phase:** 0.12.x (integration `0.12.0-dev`)
-- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-root-publication/plan.md),
+- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/pull/1010),
   owner of the publication forms (P-02) and of the consumers; replacing the `flext-web`
   base with `flext-cli` is one "rebuilds today" line of the
-  [hierarchical reuse PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md)
-- **Outbound HTTP requirements:** [outbound HTTP PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-outbound-http/plan.md)
+  [hierarchical reuse PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md)
+- **Outbound HTTP requirements:** [outbound HTTP PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/outbound-http.md)
   (R-01 to R-12) and [ADR-040](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/040-outbound-http-capability-ownership.md),
   accepted on 2026-12-24 through [flext #1000](https://github.com/flext-sh/flext/pull/1000).
   This document does not repeat them.
