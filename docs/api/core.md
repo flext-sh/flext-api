@@ -42,7 +42,6 @@ settings = FlextApiSettings(
     Api={
         "base_url": "https://api.example.com",
         "timeout": 30.0,
-        "max_retries": 3,
         "default_headers": {"User-Agent": "flext-api"},
     },
 )
@@ -81,7 +80,6 @@ else:
 
 - `base_url`: Base URL for relative requests
 - `timeout`: Request timeout in seconds
-- `max_retries`: Maximum retry attempts
 - `verify_ssl`: Enable TLS certificate verification
 - `default_headers`: Headers applied to all requests
 
@@ -178,7 +176,6 @@ settings = FlextApiSettings(
     Api={
         "base_url": "https://api.example.com",
         "timeout": 30.0,
-        "max_retries": 3,
         "verify_ssl": True,
         "default_headers": {"User-Agent": "flext-api"},
     },
@@ -189,7 +186,6 @@ settings_typed = FlextApiSettings(
     Api=FlextApiSettings.ApiSettings(
         base_url="https://api.example.com",
         timeout=30.0,
-        max_retries=3,
     ),
 )
 
