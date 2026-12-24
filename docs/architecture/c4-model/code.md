@@ -216,10 +216,9 @@ fixtures under `tests/fixtures/`); mocks and patches are not used.
 
 ## Transport, Pooling and Authentication
 
-Connection reuse, timeouts and retries belong to the shared client
-(`src/flext_api/services/client.py`, `FlextApiClient`) configured through
-`FlextApiSettings`. Response caching and pluggable authentication handlers are not
-implemented; when they are, they arrive as `p` protocols injected at the composition root.
+Connection reuse and timeouts belong to the client (`src/flext_api/services/client.py`,
+`FlextApiClient`), configured through `FlextApiSettings`. Authentication is the injected
+`p.Api.CallCredentials` port. The client does not retry and does not cache responses.
 
 ---
 

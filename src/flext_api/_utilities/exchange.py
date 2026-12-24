@@ -10,6 +10,8 @@ from base64 import b64encode
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+from flext_cli import u
+
 import flext_api
 
 if TYPE_CHECKING:
@@ -84,7 +86,7 @@ class FlextApiUtilitiesExchange:
             )
         try:
             return flext_api.r[TModel].ok(
-                flext_api.u.type_adapter(model).validate_json(response.content)
+                u.type_adapter(model).validate_json(response.content)
             )
         except flext_api.c.ValidationError as exc:
             # A location may repeat keys of the payload: keep it short and printable.

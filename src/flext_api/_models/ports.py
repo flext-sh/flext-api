@@ -20,6 +20,7 @@ class FlextApiModelsPorts:
         credentials: t.Port[p.Api.CallCredentials] | None = m.Field(
             default=None,
             exclude=True,
+            repr=False,
             description="Authenticates requests sent to the configured origin only",
         )
 

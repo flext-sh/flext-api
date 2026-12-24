@@ -83,7 +83,8 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                         self.wfile.write(body)
 
             server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-            thread = Thread(target=server.serve_forever, daemon=True)
+            # The default poll makes every shutdown wait up to half a second.
+            thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
             thread.start()
             try:
                 host, port = cast("tuple[str, int]", server.server_address)

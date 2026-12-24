@@ -67,6 +67,16 @@ request = m.Api.HttpRequest.model_validate({
 result = client.request(request)
 ```
 
+### Connections and Credentials
+
+- Calls inside `with FlextApi(...)` share connections. A request with its own
+  `sni_hostname`, or with a `verify_tls` that differs from the settings, opens a new one:
+  a connection is verified once, for one name.
+- `Authorization` comes from the first source that declares it: the request, the injected
+  credential, the default headers, then the user information of the URL.
+- A URL or a header that cannot be sent is a failure. The error never quotes the URL or
+  the header value.
+
 ## Request Body
 
 Use the facade for typical application code:

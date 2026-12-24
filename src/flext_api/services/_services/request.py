@@ -53,6 +53,10 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             return flext_api.r[p.Api.HttpWireResponse].ok(
                 self._send(request, url, headers, body, extensions)
             )
+        except flext_api.u.Api.transport().nodes.InvalidURL:
+            return flext_api.r[p.Api.HttpWireResponse].fail(
+                flext_api.c.Api.URL_INVALID_ERROR
+            )
         except flext_api.u.Api.transport().nodes.HTTPError as exc:
             return flext_api.r[p.Api.HttpWireResponse].fail(str(exc))
 
@@ -101,7 +105,9 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         """Send one prepared request through the open pool or a single-use client.
 
         TLS verification belongs to the native client, so a request that
-        overrides it never travels through the shared pool.
+        overrides it never travels through the shared pool. The pool finds a
+        connection by origin alone, so a request that names its own TLS host
+        opens one, where that name is verified.
 
         Returns:
             The raw wire response.
@@ -111,7 +117,9 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         verify = self._verify_tls(request)
         with (
             nullcontext(pool)
-            if pool is not None and verify == self.settings.Api.verify_ssl
+            if pool is not None
+            and not extensions
+            and verify == self.settings.Api.verify_ssl
             else flext_api.u.Api.transport().nodes.Client(
                 verify=verify, trust_env=self.settings.Api.trust_env
             )
