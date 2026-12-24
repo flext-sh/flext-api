@@ -4,8 +4,10 @@
 - **Owner:** operador FLEXT
 - **Decision date:** pendente
 - **Target phase:** 0.12.x (integração `0.12.0-dev`)
-- **PRD pai:** [hierarquia de reuso FLEXT](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-reuse-hierarchy/prd.md),
-  dono da hierarquia, do mapa de reuso e dos consumidores
+- **PRD pai:** [publicação na raiz e rotas de import](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-root-publication/plan.md),
+  dono das formas de publicação (P-02) e dos consumidores; a troca da base `flext-web`
+  pela `flext-cli` é uma linha de "rebuilds today" do
+  [PRD de reuso hierárquico](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/plans/2026-12-24-hierarchical-reuse/plan.md)
 - **Requisitos de HTTP de saída:** PRD `docs/plans/2026-12-24-outbound-http/plan.md` e
   ADR-040, propostos na [flext #1000](https://github.com/flext-sh/flext/pull/1000)
   (R-01 a R-12). Este documento não os repete.
@@ -87,11 +89,11 @@ Dois pontos de estrutura somam ao problema:
 
 | ID    | Prioridade | Requisito                                                                                                                         | Origem                       |
 | ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| A-01  | Must       | `FlextApi` é a entrada síncrona na raiz; nenhum consumidor precisa de `FlextApiClient` para requisitar                             | PRD pai H-01, H-09           |
-| A-02  | Must       | O cliente assíncrono é publicado na raiz por uma classe declarada num módulo raiz, que compõe por MRO a parte assíncrona e a base comum | PRD pai H-02 (b)          |
-| A-03  | Should     | `p.Api` declara a porta assíncrona ao lado de `p.Api.Requester`, para o serviço do consumidor declarar `t.Port[...]` sem nomear a classe | PRD pai H-02 (c), ADR-019 D2 |
-| A-04  | Must       | Depois de A-01 a A-03, o subpacote `services` não tem rota de consumidor: o codemod reescreve todo import dele para a raiz          | PRD pai H-06                 |
-| A-05  | Must       | As letras e a base de serviço herdam do `flext-cli`; nenhum módulo lê um nome `Web`                                               | ADR-040 item 11 (proposto)   |
+| A-01  | Must       | `FlextApi` é a entrada síncrona na raiz; nenhum consumidor precisa de `FlextApiClient` para requisitar                             | PRD pai P-01, P-05           |
+| A-02  | Must       | O cliente assíncrono é publicado na raiz por uma classe declarada num módulo raiz, que compõe por MRO a parte assíncrona e a base comum | PRD pai P-02 (b)          |
+| A-03  | Should     | `p.Api` declara a porta assíncrona ao lado de `p.Api.Requester`, para o serviço do consumidor declarar `t.Port[...]` sem nomear a classe | PRD pai P-02 (c), ADR-019 D2 |
+| A-04  | Must       | Depois de A-01 a A-03, o subpacote `services` não tem rota de consumidor: o codemod reescreve todo import dele para a raiz          | PRD pai P-03                 |
+| A-05  | Must       | As letras e a base de serviço herdam do `flext-cli`; nenhum módulo lê um nome `Web`                                               | ADR-040 item 11 (proposto); PRD de reuso hierárquico |
 | A-06  | Should     | A fachada recebe o requisitante como porta, com a implementação síncrona como factory, em vez de construí-lo numa propriedade       | ADR-019 D2                   |
 
 ### Não funcionais
@@ -125,7 +127,8 @@ flowchart BT
 
 Medidas da ADR-040 em 24/12 (módulos carregados): `from flext_api import FlextApi`,
 738 com `flext-web` e 696 sem ele. Os dois números estão acima do orçamento AN-01; o
-orçamento depende do motor lazy do `flext-core` (PRD do flext-core, C-02).
+orçamento depende da forma de carregamento e das fatias 2 e 3 do PRD de reuso
+hierárquico, que mediu 668 módulos para `m` e 1.076 para `u` do `flext-api` na mesma data.
 
 ## Migração e rollout
 
@@ -173,4 +176,4 @@ orçamento depende do motor lazy do `flext-core` (PRD do flext-core, C-02).
   [`services/`](../../src/flext_api/services/), [`pyproject.toml`](../../pyproject.toml).
 - [flext-api #265](https://github.com/flext-sh/flext-api/pull/265), integrada em `3db9c909`.
 - [flext #1000](https://github.com/flext-sh/flext/pull/1000): ADR-040 e PRD de HTTP de saída.
-- PRD pai: requisitos H-01, H-02, H-06 e H-09.
+- PRD pai: requisitos P-01, P-02, P-03 e P-05.
