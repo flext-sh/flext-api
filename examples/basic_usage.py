@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from typing import override
 
-import flext_web
-
 import examples
 import flext_api
 from examples import p, t
@@ -32,22 +30,13 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             The resulting ``p.Result[p.Api.HttpRequest]``.
 
         """
-        timeout_result = examples.u.Api.RequestUtils.coerce_positive_timeout(
-            str(examples.settings.Api.timeout),
-        )
-        if timeout_result.failure:
-            timeout_failure: p.Result[p.Api.HttpRequest] = examples.r[
-                examples.m.Api.HttpRequest
-            ].from_failure(timeout_result)
-            return timeout_failure
-
         return examples.u.Api.RequestUtils.build_request_payload(
             method=examples.c.Api.Method.GET,
             url=f"{examples.settings.Api.base_url.rstrip('/')}/resources",
             headers={"accept": examples.c.Api.ContentType.JSON.value},
             request_kwargs={
                 "params": {"page": 1, "active": True},
-                "timeout": timeout_result.value,
+                "timeout": examples.settings.Api.timeout,
             },
         )
 
@@ -132,8 +121,7 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             f"Response ok: status={response.status_code}, success={response.success}",
         )
 
-        self._emit("\n4. Storage models + railway result ergonomics")
-        state = self._emit_storage_demo(response)
+        self._emit("\n4. Railway result ergonomics")
         self._emit(
             "Result contract: "
             f"ok.success={examples.r[str].ok('ready').success}, "
@@ -144,55 +132,11 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
             "base_url": api.settings.Api.base_url,
             "request_method": str(request.method),
             "response_status": response.status_code,
-            "storage_entries": len(state.entries),
             "result_contract": "public-r",
         }
         self._emit("\nExamples completed")
         summary_result: p.Result[t.JsonMapping] = examples.r[t.JsonMapping].ok(summary)
         return summary_result
-
-    @staticmethod
-    def _emit_storage_demo(response: p.Api.HttpResponse) -> p.Api.StorageState:
-        """Exercise storage models and railway result ergonomics for one response.
-
-        Returns:
-            The resulting ``m.Api.StorageState``.
-
-        """
-        entry_value: t.JsonValue = flext_web.u.json_value_adapter().validate_python(
-            response.body or {},
-        )
-        namespace = FlextApiExamplesBasicUsage.__name__.lower()
-        ttl = int(examples.settings.Api.timeout)
-        # NOTE (multi-agent): avoid shadowing the module-level ``settings``
-        # singleton (ADR-005 namespaced settings); use a distinct local name.
-        storage_settings = examples.m.Api.StorageSettings(
-            namespace=namespace, default_ttl=ttl
-        )
-        entry = examples.m.Api.StorageMetadata(
-            value=entry_value,
-            timestamp=examples.u.generate_iso_timestamp(),
-            ttl=storage_settings.default_ttl,
-        )
-        state = examples.m.Api.StorageState(
-            entries={"latest-response": entry},
-            operations_count=2,
-            cache_hits=1,
-            cache_misses=0,
-        )
-        stats = examples.m.Api.StorageStats(
-            total_operations=state.operations_count,
-            cache_hits=state.cache_hits,
-            cache_misses=state.cache_misses,
-            storage_size=len(state.entries),
-            memory_usage=len(repr(state.entries)),
-            namespace=storage_settings.namespace,
-        )
-        FlextApiExamplesBasicUsage._emit(
-            f"Storage entry: {state.entries['latest-response'].value}",
-        )
-        FlextApiExamplesBasicUsage._emit(f"Stats: {stats.model_dump(mode='python')}")
-        return state
 
     @classmethod
     def main(cls) -> None:

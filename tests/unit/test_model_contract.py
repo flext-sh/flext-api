@@ -12,7 +12,7 @@ import flext_infra
 from flext_web import FlextWebModels
 
 import tests
-from tests import c, t
+from tests import c
 
 
 class TestsFlextApiModelContract:
@@ -112,10 +112,11 @@ class TestsFlextApiModelContract:
         )
 
     @staticmethod
-    def test_http_request_verifies_tls_by_default() -> None:
-        """A request verifies the TLS chain unless the caller opts out."""
+    def test_http_request_leaves_tls_to_the_client_settings() -> None:
+        """A request without a policy defers to settings, which verify by default."""
         request = tests.m.Api.HttpRequest.model_validate({"url": "https://example.com"})
-        tests.tm.that(request.verify_tls, eq=True)
+        tests.tm.that(request.verify_tls, none=True)
+        tests.tm.that(tests.FlextApiSettings().Api.verify_ssl, eq=True)
 
     @staticmethod
     def test_http_request_allows_a_declared_self_signed_target() -> None:
@@ -181,26 +182,6 @@ class TestsFlextApiModelContract:
         tests.tm.that(built.status_code, eq=200)
         tests.tm.that(built.body, eq={"a": 1})
         tests.tm.ok(built.success)
-
-    # ---- Serializer contract --------------------------------------------
-
-    @staticmethod
-    def test_packb_returns_non_empty_bytes() -> None:
-        """Packb serializes a mapping into non-empty bytes."""
-        payload: Mapping[str, str] = {"key": "value"}
-        packed = tests.u.Api.packb(payload)
-        tests.tm.that(packed, is_=bytes, length_gt=0)
-
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "original",
-        [{"hello": "world", c.Aggregation.COUNT: 42}, {"nested": {"a": [1, 2, 3]}}, {}],
-    )
-    @staticmethod
-    def test_packb_unpackb_is_lossless_roundtrip(original: t.JsonMapping) -> None:
-        """Packing then unpacking reproduces the original payload."""
-        result = tests.u.Api.unpackb(tests.u.Api.packb(original))
-        tests.tm.ok(result.success)
-        tests.tm.that(result.value, eq=original)
 
 
 __all__: list[str] = ["TestsFlextApiModelContract"]

@@ -284,11 +284,6 @@ merged_result = u.Api.RequestUtils.merge_headers(
 )
 assert merged_result.success
 print(merged_result.unwrap())
-
-# Coerce and validate timeouts.
-timeout_result = u.Api.RequestUtils.coerce_positive_timeout(5.0)
-assert timeout_result.success
-print(timeout_result.unwrap())
 ```
 
 ## Usage Examples

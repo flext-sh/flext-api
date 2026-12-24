@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import MutableSequence
-from typing import TYPE_CHECKING, ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, Self, override
 
 import flext_api
 from flext_api import c, m, p, s, t
@@ -19,9 +19,10 @@ from flext_api.services import FlextApiClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from types import TracebackType
 
 
-class FlextApi(s[bool]):
+class FlextApi(s[bool], m.Api.CredentialPortOptions):
     """Unified HTTP API facade - pure delegation pattern.
 
     Single responsibility: Delegate HTTP operations to FlextApiClient.
@@ -38,7 +39,9 @@ class FlextApi(s[bool]):
         """The lazily created HTTP client bound to this facade settings."""
         client = self._client
         if client is None:
-            client = FlextApiClient(runtime_settings=self.settings)
+            client = FlextApiClient(
+                runtime_settings=self.settings, credentials=self.credentials
+            )
             self._client = client
         return client
 
@@ -51,6 +54,29 @@ class FlextApi(s[bool]):
 
         """
         self._client = client
+
+    def __enter__(self) -> Self:
+        """Reuse one connection pool for every call until exit.
+
+        Returns:
+            This facade.
+
+        """
+        self.client.__enter__()
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Release the connection pool."""
+        self.close()
+
+    def close(self) -> None:
+        """Release the connection pool, if one is open."""
+        self.client.close()
 
     def delete(
         self,

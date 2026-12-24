@@ -6,7 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_api
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import httpx2
 
 
 class FlextApiTypingsTransport:
@@ -16,8 +19,8 @@ class FlextApiTypingsTransport:
     ``u.Api``.
     """
 
-    type WebhookDeliveryStatus = flext_api.c.Api.WebhookDeliveryStatus | str
-    type WebhookAlgorithm = flext_api.c.Api.WebhookAlgorithm | str
+    type SyncTransport = httpx2.Client
+    type AsyncTransport = httpx2.AsyncClient
 
 
 __all__: list[str] = ["FlextApiTypingsTransport"]

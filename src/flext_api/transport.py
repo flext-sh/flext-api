@@ -6,13 +6,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 
 
 class FlextApiTransport:
     """Expose the transport module once, preserving native class identity."""
 
-    nodes = httpx
+    nodes = httpx2
 
 
 __all__: list[str] = ["FlextApiTransport"]

@@ -49,7 +49,11 @@ class FlextApiSettings(FlextSettings):
         ] = "http://localhost:8000"
         timeout: Annotated[
             float,
-            m.Field(description="Default request timeout in seconds"),
+            m.Field(
+                gt=0,
+                allow_inf_nan=False,
+                description="Default request timeout in seconds",
+            ),
         ] = 30.0
         max_retries: Annotated[
             int,
@@ -58,6 +62,10 @@ class FlextApiSettings(FlextSettings):
         verify_ssl: Annotated[
             bool,
             m.Field(description="Enable TLS certificate check"),
+        ] = True
+        trust_env: Annotated[
+            bool,
+            m.Field(description="Read proxies and netrc from the environment"),
         ] = True
         default_headers: Mapping[str, str] = m.Field(
             default_factory=dict[str, str],
