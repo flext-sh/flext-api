@@ -79,7 +79,6 @@ class FlextApiExamplesBasicUsage(FlextApiServiceBase[t.JsonMapping]):
         runtime_snapshot: t.JsonValue = {
             "base_url": examples.settings.Api.base_url,
             "timeout": examples.settings.Api.timeout,
-            "max_retries": examples.settings.Api.max_retries,
             "verify_ssl": examples.settings.Api.verify_ssl,
         }
         self._emit(runtime_snapshot)
