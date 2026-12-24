@@ -10,10 +10,10 @@ from collections.abc import MutableSequence
 from typing import override
 
 import flext_api
-from flext_api import p, s, t
+from flext_api import m, p, s, t
 
 
-class FlextApiClientBase(s[bool]):
+class FlextApiClientBase(s[bool], m.Api.CredentialPortOptions):
     """Base HTTP client using FLEXT patterns."""
 
     @property

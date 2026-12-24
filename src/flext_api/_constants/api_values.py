@@ -40,7 +40,7 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     VALID_STATUSES: ClassVar[frozenset[str]] = frozenset(
         member.value for member in FlextApiConstantsEnums.Status.__members__.values()
     )
-    DEFAULT_TIMEOUT: ClassVar[int] = c.DEFAULT_TIMEOUT_SECONDS
+    MAX_REPORTED_ERRORS: ClassVar[int] = 5
     MAX_HOSTNAME_LENGTH: ClassVar[int] = 253
     MAX_URL_LENGTH: ClassVar[int] = 2048
     MIN_PORT: ClassVar[int] = c.MIN_PORT
@@ -63,6 +63,10 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     HEADER_ACCEPT: ClassVar[str] = "Accept"
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
+    DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
+        FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
+        FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,
+    })
     REQUEST_EXTENSION_SNI_HOSTNAME: ClassVar[str] = "sni_hostname"
     VALIDATION_LIMITS: ClassVar[Mapping[str, t.Numeric]] = MappingProxyType({
         "MAX_URL_LENGTH": MAX_URL_LENGTH,

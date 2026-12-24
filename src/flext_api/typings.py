@@ -14,11 +14,7 @@ from __future__ import annotations
 
 from flext_web import FlextWebTypes
 
-from flext_api._typings import (
-    FlextApiTypingsBase,
-    FlextApiTypingsSerialization,
-    FlextApiTypingsTransport,
-)
+from flext_api._typings import FlextApiTypingsBase, FlextApiTypingsTransport
 
 
 class FlextApiTypes(FlextWebTypes):
@@ -26,7 +22,6 @@ class FlextApiTypes(FlextWebTypes):
 
     class Api(
         FlextApiTypingsBase,
-        FlextApiTypingsSerialization,
         FlextApiTypingsTransport,
     ):
         """API types namespace for cross-project access."""

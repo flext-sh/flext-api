@@ -125,20 +125,16 @@ class FlextApiClientCodec:
             result = flext_api.r[bytes].ok(body)
         elif isinstance(body, str):
             result = flext_api.r[bytes].ok(body.encode(flext_api.c.DEFAULT_ENCODING))
-        elif isinstance(body, dict):
+        else:
             try:
                 result = flext_api.r[bytes].ok(
-                    flext_web.u.json_mapping_adapter().dump_json(body)
+                    flext_web.u.json_value_adapter().dump_json(body)
                 )
             except flext_api.c.EXC_TYPE_VALIDATION as exc:
                 result = flext_api.r[bytes].fail(
                     f"Failed to serialize body: {exc}",
                     exception=exc,
                 )
-        else:
-            result = flext_api.r[bytes].fail(
-                "Request body must be bytes, str, or JSON object"
-            )
         return result
 
 

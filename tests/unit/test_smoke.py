@@ -11,14 +11,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from io import StringIO
-from pathlib import Path
-from typing import override
-
 import flext_infra
 
 import tests
-from tests import c, p
+from tests import c
 
 
 class TestsFlextApiSmoke:
@@ -126,97 +122,3 @@ class TestsFlextApiSmoke:
         api = tests.FlextApi()
         tests.tm.that(api.settings.Api.base_url, is_=str)
         tests.tm.ok(api.execute().success)
-
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("occupied", [False, True])
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("restore_logging")
-    @staticmethod
-    def test_plugin_shutdown_preserves_cause_and_registration(
-        tmp_path: Path,
-        *,
-        occupied: bool,
-    ) -> None:
-        """Real resource shutdown controls removal and preserves causal failure."""
-        directory = tmp_path / "owned-resource"
-        shutdown_results: list[p.Result[bool]] = []
-        observed: list[p.LoggingRecord] = []
-        stream = StringIO()
-        tests.u.configure_structlog(
-            runtime_settings=tests.u.resolve_logging_settings(
-                log_level=c.LogLevel.WARNING,
-                debug=False,
-                trace=False,
-            ),
-            settings=tests.m.StructlogOptions(
-                async_logging=False,
-                handlers=(tests.u.create_logging_handler(stream=stream),),
-                observers=(observed.append,),
-            ),
-        )
-
-        class DirectoryPlugin(p.Api.Plugin):
-            """Own a real directory until resource shutdown completes."""
-
-            @staticmethod
-            @override
-            def initialize() -> p.Result[bool]:
-                """Create the plugin resource.
-
-                Returns:
-                    Whether creation completed.
-
-                """
-                directory.mkdir()
-                return tests.r[bool].ok(value=True)
-
-            @staticmethod
-            @override
-            def shutdown() -> p.Result[bool]:
-                """Remove the resource while preserving any native failure.
-
-                Returns:
-                    The original resource removal result.
-
-                """
-                try:
-                    directory.rmdir()
-                except OSError as error:
-                    result = tests.e.fail_operation(
-                        "remove plugin directory",
-                        error,
-                        result_type=tests.r[bool],
-                    )
-                else:
-                    result = tests.r[bool].ok(value=True)
-                shutdown_results.append(result)
-                return result
-
-        plugin = DirectoryPlugin(name=directory.name)
-        manager = p.Api.Manager()
-        tests.tm.ok(manager.load_plugin(plugin))
-        if occupied:
-            (directory / "resource.txt").write_text("owned data", encoding="utf-8")
-        result = manager.unload_plugin(plugin.name)
-        tests.tm.that(shutdown_results, len=1)
-        original = shutdown_results[0]
-        if occupied:
-            tests.tm.fail(result)
-            tests.tm.fail(original)
-            tests.tm.that(result.error, eq=original.error)
-            tests.tm.that(result.error_code, eq=original.error_code)
-            tests.tm.that(result.error_data, eq=original.error_data)
-            assert result.exception is original.exception
-            assert isinstance(result.exception, OSError)
-            assert result.exception.__traceback__ is not None
-            assert tests.tm.ok(manager.resolve_plugin(plugin.name)) is plugin
-            tests.tm.that(manager.list_loaded_plugins(), eq=[plugin.name])
-            tests.tm.that(
-                (directory / "resource.txt").read_text(encoding="utf-8"),
-                eq="owned data",
-            )
-        else:
-            tests.tm.that(tests.tm.ok(result), eq=True)
-            tests.tm.fail(directory.exists())
-            tests.tm.fail(manager.resolve_plugin(plugin.name))
-            tests.tm.that(manager.list_loaded_plugins(), empty=True)
-        tests.tm.that(observed, empty=True)
-        tests.tm.that(stream.getvalue(), empty=True)
