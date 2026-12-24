@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-import flext_web
+import flext_cli
 
 import flext_api
 from flext_api import p, t
@@ -84,7 +84,7 @@ class FlextApiClientCodec:
             )
         try:
             validated: p.Result[t.Api.ResponseBody] = flext_api.u.validate_value(
-                flext_web.u.type_adapter(t.Api.ResponseBody),
+                flext_cli.u.type_adapter(t.Api.ResponseBody),
                 json_result.value,
             )
         except (
@@ -128,7 +128,7 @@ class FlextApiClientCodec:
         else:
             try:
                 result = flext_api.r[bytes].ok(
-                    flext_web.u.json_value_adapter().dump_json(body)
+                    flext_cli.u.json_value_adapter().dump_json(body)
                 )
             except flext_api.c.EXC_TYPE_VALIDATION as exc:
                 result = flext_api.r[bytes].fail(

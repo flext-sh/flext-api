@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 import flext_infra
-from flext_web import FlextWebModels
 
 import tests
 from tests import c
@@ -19,12 +18,10 @@ class TestsFlextApiModelContract:
     """Shared model contract tests for sync and async client test suites."""
 
     @staticmethod
-    def test_web_namespace_keeps_its_identity_and_boundary() -> None:
-        """Web retains its identity and stays separate from Api."""
-        tests.tm.that(tests.FlextApiModels.Web is FlextWebModels.Web, truth=True)
-        tests.tm.that(
-            issubclass(tests.FlextApiModels.Api, FlextWebModels.Web), truth=False
-        )
+    def test_client_contract_carries_no_server_namespace() -> None:
+        """An HTTP client never inherits the web server's domain."""
+        for facade in (tests.m, tests.t, tests.u, tests.c, tests.p):
+            tests.tm.that(hasattr(facade, "Web"), eq=False)
 
     # ---- HttpRequest model contract -------------------------------------
 

@@ -8,33 +8,33 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from flext_web import FlextWebTypes
+from flext_cli import FlextCliTypes
 
 
 class FlextApiTypingsBase:
     """Core API type aliases composed into ``t.Api`` by the typings facade."""
 
-    type WebHeaders = FlextWebTypes.ScalarOrStrSequenceMapping
+    type WebHeaders = FlextCliTypes.ScalarOrStrSequenceMapping
     type WebParams = Mapping[
         str,
         str | Sequence[str],
     ]
-    type RequestBody = FlextWebTypes.JsonValue | FlextWebTypes.StrictBytes
-    type ResponseBody = FlextWebTypes.JsonValue | FlextWebTypes.StrictBytes | None
+    type RequestBody = FlextCliTypes.JsonValue | FlextCliTypes.StrictBytes
+    type ResponseBody = FlextCliTypes.JsonValue | FlextCliTypes.StrictBytes | None
     type HttpResponseDict = Mapping[
         str,
-        FlextWebTypes.JsonValue
+        FlextCliTypes.JsonValue
         | Mapping[str, str]
-        | FlextWebTypes.JsonMapping
-        | FlextWebTypes.StrictBytes
+        | FlextCliTypes.JsonMapping
+        | FlextCliTypes.StrictBytes
         | None,
     ]
     "HTTP response as dictionary (status_code, headers, body, request_id)."
     type RequestKwargs = Mapping[
         str,
         Mapping[str, str]
-        | FlextWebTypes.JsonMapping
-        | FlextWebTypes.ScalarOrStrSequenceMapping
+        | FlextCliTypes.JsonMapping
+        | FlextCliTypes.ScalarOrStrSequenceMapping
         | float
         | None,
     ]
