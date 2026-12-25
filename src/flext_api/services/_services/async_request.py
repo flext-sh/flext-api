@@ -14,7 +14,6 @@ from flext_api import FlextApiTransport
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from types import TracebackType
 
     from flext_api import p, t
@@ -35,7 +34,8 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
             Response payload or error result.
 
         """
-        return await self._execute_request_async(request, self._send)
+        answer = await self._exchange_async(request, self._send)
+        return answer.flat_map(self._handle_response)
 
     async def __aenter__(self) -> Self:
         """Open one connection pool reused by every request until exit.
@@ -67,14 +67,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         if pool is not None:
             await pool.aclose()
 
-    async def _send(
-        self,
-        request: p.Api.HttpRequest,
-        url: str,
-        headers: Mapping[str, str],
-        body: bytes,
-        extensions: Mapping[str, str],
-    ) -> p.Api.HttpWireResponse:
+    async def _send(self, call: t.Api.WireCall) -> p.Api.HttpWireResponse:
         """Send one prepared request through the open pool or a single-use client.
 
         The rules that keep a request out of the pool are those of the
@@ -84,6 +77,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
+        request, url, headers, body, extensions, _called = call
         pool = self._pool
         verify = self._verify_tls(request)
         async with (

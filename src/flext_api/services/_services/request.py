@@ -10,11 +10,10 @@ from collections.abc import MutableSequence
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Self
 
-from flext_api import FlextApiTransport, c, p, r, t
+from flext_api import FlextApiTransport, p, t
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from types import TracebackType
 
 
@@ -33,29 +32,18 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             Response payload or error result.
 
         """
-        return self._execute_request(request, self._send)
+        return self._exchange(request, self._send).flat_map(self._handle_response)
 
     def request_wire(
         self, request: p.Api.HttpRequest
     ) -> p.Result[p.Api.HttpWireResponse]:
-        """Send one prepared request without decoding the response body.
+        """Send one request without decoding the response body.
 
         Returns:
             The raw wire response or the first failure.
 
         """
-        prepared = self._prepare_request(request)
-        if prepared.failure:
-            return r[p.Api.HttpWireResponse].from_failure(prepared)
-        url, headers, body, extensions = prepared.value
-        try:
-            return r[p.Api.HttpWireResponse].ok(
-                self._send(request, url, headers, body, extensions)
-            )
-        except FlextApiTransport.nodes.InvalidURL:
-            return r[p.Api.HttpWireResponse].fail(c.Api.URL_INVALID_ERROR)
-        except FlextApiTransport.nodes.HTTPError as exc:
-            return r[p.Api.HttpWireResponse].fail(str(exc))
+        return self._exchange(request, self._send)
 
     def __enter__(self) -> Self:
         """Open one connection pool reused by every request until exit.
@@ -91,14 +79,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         if pool is not None:
             pool.close()
 
-    def _send(
-        self,
-        request: p.Api.HttpRequest,
-        url: str,
-        headers: Mapping[str, str],
-        body: bytes,
-        extensions: Mapping[str, str],
-    ) -> p.Api.HttpWireResponse:
+    def _send(self, call: t.Api.WireCall) -> p.Api.HttpWireResponse:
         """Send one prepared request through the open pool or a single-use client.
 
         TLS verification belongs to the native client, so a request that
@@ -110,6 +91,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             The raw wire response.
 
         """
+        request, url, headers, body, extensions, _called = call
         pool = self._pool
         verify = self._verify_tls(request)
         with (

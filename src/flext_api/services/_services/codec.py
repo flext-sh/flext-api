@@ -20,10 +20,14 @@ class FlextApiClientCodec:
     ) -> p.Result[t.Api.ResponseBody]:
         """Deserialize response body based on content-type.
 
+        The answer to ``HEAD`` describes a body that it never carries.
+
         Returns:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
         """
+        if response.request.method == c.Api.Method.HEAD:
+            return FlextApiClientCodec._deserialize_bytes(response)
         content_type = response.headers.get("content-type", "").lower()
         if any(
             token in content_type for token in ("application/octet-stream", "binary")

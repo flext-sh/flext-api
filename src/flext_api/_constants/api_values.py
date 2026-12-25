@@ -61,9 +61,15 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     HEADER_CONTENT_TYPE: ClassVar[str] = "Content-Type"
     HEADER_AUTHORIZATION: ClassVar[str] = "Authorization"
     HEADER_ACCEPT: ClassVar[str] = "Accept"
+    HEADERS_SENT_TO_ANY_ORIGIN: ClassVar[frozenset[str]] = frozenset({
+        "accept",
+        "accept-language",
+        "user-agent",
+    })
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
     URL_INVALID_ERROR: ClassVar[str] = "URL is not valid"
+    REDIRECT_LIMIT_ERROR: ClassVar[str] = "redirect limit exceeded"
     DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
         FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
         FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,

@@ -142,113 +142,171 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         return self.settings.Api.verify_ssl if verify is None else verify
 
     def _prepare_request(
-        self,
-        request: p.Api.HttpRequest,
-    ) -> p.Result[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]]:
-        """Prepare URL, headers, body, and extensions for HTTP request.
+        self, request: p.Api.HttpRequest, called: tuple[str, ...] = ()
+    ) -> p.Result[t.Api.WireCall]:
+        """Prepare URL, headers, body, and extensions of one call.
+
+        Args:
+            request: Request to prepare.
+            called: Addresses that the exchange has already called. Once one of
+                them left the origin of the first, neither the injected
+                credentials nor the default headers belong to the exchange, also
+                when a later address returns home.
 
         Returns:
-            The resulting ``p.Result`` of ``(url, headers, body, extensions)``.
+            The call, or the first failure.
 
         """
         url_result = self._build_url(request.url)
         if url_result.failure:
-            return r[
-                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
-            ].from_failure(
-                url_result,
-            )
-        request_body: t.Api.RequestBody = (
+            return r[t.Api.WireCall].from_failure(url_result)
+        body_result = self._serialize_body(
             request.body if request.body is not None else b""
         )
-        body_result = self._serialize_body(request_body)
         if body_result.failure:
-            return r[
-                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
-            ].from_failure(
-                body_result,
-            )
-        credential_result = self._credential_headers(url_result.value)
-        if credential_result.failure:
-            return r[
-                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
-            ].from_failure(
-                credential_result,
-            )
-        headers = self._merge_headers(credential_result.value, request.headers)
+            return r[t.Api.WireCall].from_failure(body_result)
+        trail = (*called, url_result.value)
+        headers = request.headers
+        if len(trail) == 1 or all(
+            u.Api.same_origin(trail[0], address) for address in trail[1:]
+        ):
+            credential_result = self._credential_headers(url_result.value)
+            if credential_result.failure:
+                return r[t.Api.WireCall].from_failure(credential_result)
+            headers = self._merge_headers(credential_result.value, headers)
         wire_result = self._wire_headers(url_result.value, headers)
         if wire_result.failure:
-            return r[
-                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
-            ].from_failure(
-                wire_result,
-            )
+            return r[t.Api.WireCall].from_failure(wire_result)
         extensions: Mapping[str, str] = (
             {c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
             if request.sni_hostname
             else {}
         )
-        return r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
+        return r[t.Api.WireCall].ok((
+            request,
             wire_result.value,
             headers,
             body_result.value,
             extensions,
+            trail,
         ))
 
-    def _execute_request(
-        self,
-        request: p.Api.HttpRequest,
-        send: Callable[
-            [p.Api.HttpRequest, str, Mapping[str, str], bytes, Mapping[str, str]],
-            p.Api.HttpWireResponse,
-        ],
-    ) -> p.Result[p.Api.HttpResponse]:
-        """Prepare, send and decode one request through the owner's transport.
+    def _is_final(self, call: t.Api.WireCall, response: p.Api.HttpWireResponse) -> bool:
+        """Tell whether the exchange ends with this answer.
+
+        Only a safe method follows a redirect, so no body and no effect is ever
+        repeated.
 
         Returns:
-            The decoded response or the first failure.
+            True unless the answer is a redirect that the settings follow.
 
         """
-        prepared = self._prepare_request(request)
-        if prepared.failure:
-            return r[p.Api.HttpResponse].from_failure(prepared)
-        url, headers, body, extensions = prepared.value
-        try:
-            return self._handle_response(send(request, url, headers, body, extensions))
-        except FlextApiTransport.nodes.InvalidURL:
-            return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
-        except FlextApiTransport.nodes.HTTPError as exc:
-            return self._handle_transport_error(exc, "HTTP client request")
+        return (
+            response.next_request is None
+            or self.settings.Api.max_redirects == 0
+            or str(call[0].method) not in c.Api.SAFE_METHODS
+        )
 
-    async def _execute_request_async(
+    def _redirect(
+        self, call: t.Api.WireCall, response: p.Api.HttpWireResponse
+    ) -> p.Result[t.Api.WireCall]:
+        """Prepare the call that a redirect asks for.
+
+        A request that leaves its origin keeps nothing that could identify the
+        caller there: any other header may carry a credential.
+
+        Returns:
+            The next call, or the failure of the limit or of an address that is
+            not HTTP.
+
+        """
+        request, url, headers, _body, _extensions, called = call
+        limit = self.settings.Api.max_redirects
+        if len(called) > limit:
+            return r[t.Api.WireCall].fail(
+                c.Api.REDIRECT_LIMIT_ERROR, error_data={"max_redirects": limit}
+            )
+        target = str(response.next_request.url) if response.next_request else ""
+        if urlsplit(target).scheme not in c.Api.DEFAULT_PORTS:
+            return r[t.Api.WireCall].fail(c.Api.URL_INVALID_ERROR)
+        home = u.Api.same_origin(url, target)
+        kept: Mapping[str, str] = (
+            request.headers
+            if home
+            else {
+                name: value
+                for name, value in headers.items()
+                if name.lower() in c.Api.HEADERS_SENT_TO_ANY_ORIGIN
+            }
+        )
+        return (
+            r[p.Api.HttpRequest]
+            .from_validation(
+                {
+                    "method": request.method,
+                    "url": target,
+                    "headers": dict(kept),
+                    "timeout": request.timeout,
+                    "verify_tls": request.verify_tls,
+                    "sni_hostname": request.sni_hostname if home else None,
+                },
+                m.Api.HttpRequest,
+            )
+            .flat_map(lambda following: self._prepare_request(following, called))
+        )
+
+    def _exchange(
         self,
         request: p.Api.HttpRequest,
-        send: Callable[
-            [p.Api.HttpRequest, str, Mapping[str, str], bytes, Mapping[str, str]],
-            Awaitable[p.Api.HttpWireResponse],
-        ],
-    ) -> p.Result[p.Api.HttpResponse]:
-        """Async counterpart of ``_execute_request`` with the same contract.
+        send: Callable[[t.Api.WireCall], p.Api.HttpWireResponse],
+    ) -> p.Result[p.Api.HttpWireResponse]:
+        """Send one request, and the redirects that it may follow.
+
+        Returns:
+            The wire answer of the last address, or the first failure.
+
+        """
+        call = self._prepare_request(request)
+        try:
+            while call.success:
+                response = send(call.value)
+                if self._is_final(call.value, response):
+                    return r[p.Api.HttpWireResponse].ok(response)
+                call = self._redirect(call.value, response)
+        except (
+            FlextApiTransport.nodes.InvalidURL,
+            FlextApiTransport.nodes.HTTPError,
+        ) as exc:
+            return self._handle_transport_error(exc)
+        return r[p.Api.HttpWireResponse].from_failure(call)
+
+    async def _exchange_async(
+        self,
+        request: p.Api.HttpRequest,
+        send: Callable[[t.Api.WireCall], Awaitable[p.Api.HttpWireResponse]],
+    ) -> p.Result[p.Api.HttpWireResponse]:
+        """Async counterpart of ``_exchange`` with the same contract.
 
         The credential port is synchronous and may call its issuer, so the
         preparation runs in a worker thread instead of blocking the event loop.
 
         Returns:
-            The decoded response or the first failure.
+            The wire answer of the last address, or the first failure.
 
         """
-        prepared = await asyncio.to_thread(self._prepare_request, request)
-        if prepared.failure:
-            return r[p.Api.HttpResponse].from_failure(prepared)
-        url, headers, body, extensions = prepared.value
+        call = await asyncio.to_thread(self._prepare_request, request)
         try:
-            return self._handle_response(
-                await send(request, url, headers, body, extensions)
-            )
-        except FlextApiTransport.nodes.InvalidURL:
-            return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
-        except FlextApiTransport.nodes.HTTPError as exc:
-            return self._handle_transport_error(exc, "HTTP client request")
+            while call.success:
+                response = await send(call.value)
+                if self._is_final(call.value, response):
+                    return r[p.Api.HttpWireResponse].ok(response)
+                call = await asyncio.to_thread(self._redirect, call.value, response)
+        except (
+            FlextApiTransport.nodes.InvalidURL,
+            FlextApiTransport.nodes.HTTPError,
+        ) as exc:
+            return self._handle_transport_error(exc)
+        return r[p.Api.HttpWireResponse].from_failure(call)
 
     def _handle_response(
         self,
@@ -267,6 +325,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
                     headers=dict(response.headers),
                     body=body,
                     content=response.content,
+                    url=self._shown_url(response),
                     request_id="",
                 ),
                 catch=(c.ValidationError, ValueError, TypeError),
@@ -274,17 +333,27 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         )
 
     @staticmethod
-    def _handle_transport_error(
-        exc: Exception,
-        op: str,
-    ) -> p.Result[p.Api.HttpResponse]:
+    def _shown_url(response: p.Api.HttpWireResponse) -> str:
+        """Report the address that answered, without its user information.
+
+        Returns:
+            The absolute address.
+
+        """
+        parts = urlsplit(str(response.url))
+        return parts._replace(netloc=parts.netloc.rpartition("@")[2]).geturl()
+
+    @staticmethod
+    def _handle_transport_error(exc: Exception) -> p.Result[p.Api.HttpWireResponse]:
         """Convert transport exception to failure result.
 
         Returns:
-            The resulting ``p.Result[p.Api.HttpResponse]``.
+            The failure; that of a refused address never quotes it.
 
         """
-        return r[p.Api.HttpResponse].fail_op(op, exc)
+        if isinstance(exc, FlextApiTransport.nodes.InvalidURL):
+            return r[p.Api.HttpWireResponse].fail(c.Api.URL_INVALID_ERROR)
+        return r[p.Api.HttpWireResponse].fail_op("HTTP client request", exc)
 
 
 __all__: MutableSequence[str] = ["FlextApiClientBaseRequest"]
