@@ -72,6 +72,9 @@ result = client.request(request)
 - Calls inside `with FlextApi(...)` share connections. A request with its own
   `sni_hostname`, or with a `verify_tls` that differs from the settings, opens a new one:
   a connection is verified once, for one name.
+- Those shared connections keep the cookies they receive: a later call of the same block
+  sends them back, within the scope each cookie declares, and the end of the block drops
+  them. A request with its own connection, or outside a block, sends and keeps none.
 - `Authorization` comes from the first source that declares it: the request, the injected
   credential, the default headers, then the user information of the URL.
 - A URL or a header that cannot be sent is a failure. The error never quotes the URL or

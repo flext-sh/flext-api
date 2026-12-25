@@ -106,14 +106,14 @@ class FlextApi(s[bool], m.Api.CredentialPortOptions):
         """Execute the service lifecycle parity hook.
 
         Args:
-            **kwargs: Optional execution context; logged when present.
+            **kwargs: Optional execution context; only its names are logged.
 
         Returns:
             Successful ``True`` result.
 
         """
         if kwargs:
-            self.logger.info("Execute called with kwargs: %s", kwargs)
+            self.logger.info("Execute called with kwargs keys: %s", list(kwargs))
         return r[bool].ok(value=True)
 
     def get(
