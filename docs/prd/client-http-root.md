@@ -4,12 +4,12 @@
 - **Owner:** FLEXT operator
 - **Decision date:** 2026-12-24
 - **Target phase:** 0.12.x (integration `0.12.0-dev`)
-- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/pull/1010),
+- **Parent PRD:** [root publication and import routes](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/root-publication.md),
   owner of the publication forms (P-02) and of the consumers; replacing the `flext-web`
   base with `flext-cli` is one "rebuilds today" line of the
   [hierarchical reuse PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/hierarchical-reuse.md)
 - **Outbound HTTP requirements:** [outbound HTTP PRD](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/prd/platform/outbound-http.md)
-  (R-01 to R-12) and [ADR-040](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/040-outbound-http-capability-ownership.md),
+  (R-01 to R-14) and [ADR-040](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/040-outbound-http-capability-ownership.md),
   accepted on 2026-12-24 through [flext #1000](https://github.com/flext-sh/flext/pull/1000).
   This document does not repeat them.
 - **Owning ADRs:** [ADR-019 Decision 2](https://github.com/flext-sh/flext/blob/0.12.0-dev/docs/architecture/adr/019-service-contract-ports-operations.md#decision),
@@ -104,12 +104,11 @@ flowchart BT
     ports -.-> asyncroot
 ```
 
-- The parts stay where they are (`services/_services`); what changes is the public route.
-- The root asynchronous class is form (b) of the parent PRD: the same MRO as
-  `FlextApiAsyncClient` today, declared in a module the root publishes.
-- The port (A-03) is form (c): the upper package declares `t.Port[p.Api...]` and the
-  owning service chooses the implementation; the class name does not appear in a letter.
-- The synchronous side gets no new class: `FlextApi` already covers the HTTP verbs.
+- The parts stay in `services/_services`; only the public route is at the root.
+- `FlextApiAsyncClient` is form (b) of the parent PRD and `p.Api.AsyncRequester` is form
+  (c).
+- The synchronous side gets no new class: `FlextApi` already covers the HTTP verbs, and
+  `FlextApiClient` stays an internal part of `services`.
 
 Measured on 2026-12-24 in a fresh process, after step 2: `from flext_api import FlextApi`
 loads 975 modules and `u` 963, with no server among them. It was 703 before the import
@@ -118,13 +117,13 @@ rule required each letter at module level. AN-01 is not met; the loading form an
 
 ## Migration and rollout
 
-| Step | Delivers                                                                                    | State                                                                     |
-| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 1    | Credential and requester ports, effective settings, reused connections                      | done: [#265](https://github.com/flext-sh/flext-api/pull/265)              |
-| 2    | A-05: the letters inherit from `flext-cli`                                                  | done: [#270](https://github.com/flext-sh/flext-api/pull/270)              |
-| 3    | A-01 to A-03: `FlextApiAsyncClient` in a root module and `p.Api.AsyncRequester`             | done with this revision                                                   |
-| 4    | A-04: each consumer moves its lock, imports from the root and deletes its own HTTP protocol | one pull request per consumer                                             |
-| 5    | A-06: the facade receives the client as a port                                              | waits for the decision below                                              |
+| Step | Delivers                                                                                    | State                                                        |
+| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1    | Credential and requester ports, effective settings, reused connections                      | done: [#265](https://github.com/flext-sh/flext-api/pull/265) |
+| 2    | A-05: the letters inherit from `flext-cli`                                                  | done: [#270](https://github.com/flext-sh/flext-api/pull/270) |
+| 3    | A-01 to A-03: `FlextApiAsyncClient` in a root module and `p.Api.AsyncRequester`             | done: [#271](https://github.com/flext-sh/flext-api/pull/271) |
+| 4    | A-04: each consumer moves its lock, imports from the root and deletes its own HTTP protocol | one pull request per consumer                                |
+| 5    | A-06: the facade receives the client as a port                                              | waits for the decision below                                 |
 
 ## Acceptance criteria
 
@@ -140,14 +139,13 @@ rule required each letter at module level. AN-01 is not met; the loading form an
 
 | Risk                                                                              | Response                                                         |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Another lane had unpublished patches in the same files as #265                    | Redo them on top of `3db9c909`                                   |
 | `verify_ssl=False` takes effect with #265                                         | Search each consumer for the option before `make upg`            |
-| The asynchronous port without a consumer would be unused code                     | A-03 lands only with the first service that declares it          |
 
 ## Decisions
 
-The operator ordered on 2026-12-24 to finish the plan with no violation kept. The
-recommendations became:
+The operator ordered on 2026-12-24 to finish the plan with no violation kept, and did not
+answer the form of the asynchronous client by name. R-13 of the outbound HTTP PRD covers
+only the port. The recommendations delivered by #271 are:
 
 1. The asynchronous client has a class **and** a port. The port lets a consumer delete
    its own protocol; the class is the factory of the port.
