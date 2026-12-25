@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from http import HTTPMethod
+from http import HTTPMethod, HTTPStatus
 from types import MappingProxyType
 from typing import ClassVar
 
@@ -64,6 +64,10 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
     URL_INVALID_ERROR: ClassVar[str] = "URL is not valid"
+    STATUSES_WITHOUT_CONTENT: ClassVar[frozenset[int]] = frozenset({
+        HTTPStatus.NO_CONTENT,
+        HTTPStatus.NOT_MODIFIED,
+    })
     DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
         FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
         FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,

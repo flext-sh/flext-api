@@ -47,6 +47,10 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                     body = b"[" + b",".join(documents) + b"]" if documents else payload
                     self.send_payload(body, status)
 
+                def do_HEAD(self) -> None:
+                    """Declare JSON and send no content, as HTTP requires."""
+                    self.send_payload(b"", status)
+
                 def do_POST(self) -> None:
                     """Echo a received document and make it available to GET."""
                     content_length = self.headers.get("Content-Length")
