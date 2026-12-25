@@ -63,6 +63,17 @@ class FlextApiSettings(FlextSettings):
             bool,
             m.Field(description="Read proxies from the environment"),
         ] = True
+        max_redirects: Annotated[
+            int,
+            m.Field(
+                ge=0,
+                description=(
+                    "Redirects that one read may follow; zero returns the first "
+                    "answer. Only safe methods without a body follow, and each "
+                    "call has the whole timeout."
+                ),
+            ),
+        ] = 0
         default_headers: Mapping[str, str] = m.Field(
             default_factory=dict[str, str],
             description="Default headers applied to all requests",

@@ -11,12 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Generator, Mapping
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections.abc import Mapping
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from ssl import PROTOCOL_TLS_SERVER, SSLContext
-from threading import Event, Thread
+from threading import Event
 
 from flext_infra import FlextInfraTestRunner
 
@@ -124,7 +122,7 @@ class TestsFlextApiClientPorts:
                 self.end_headers()
                 self.wfile.write(b"{}")
 
-        with TestsFlextApiClientPorts._peer(Handler) as base_url:
+        with u.Tests.peer(Handler) as base_url:
             api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
 
             def call() -> None:
@@ -161,61 +159,6 @@ class TestsFlextApiClientPorts:
         tm.that(self._authorization(seen[0]), eq="Bearer issued")
 
     @staticmethod
-    @contextmanager
-    def _peer(
-        handler: type[BaseHTTPRequestHandler], tls: SSLContext | None = None
-    ) -> Generator[str]:
-        """Serve ``handler`` on a loopback port, over TLS when asked.
-
-        Yields:
-            The base URL of the peer.
-
-        """
-        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        server.daemon_threads = True
-        if tls is not None:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-        # The default poll makes every shutdown wait up to half a second.
-        Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-        scheme = "http" if tls is None else "https"
-        try:
-            yield f"{scheme}://127.0.0.1:{server.server_port}"
-        finally:
-            server.shutdown()
-            server.server_close()
-
-    @staticmethod
-    def _self_signed(directory: Path) -> SSLContext:
-        """Build the TLS context of a peer that no authority signed.
-
-        Returns:
-            The server context with its new certificate loaded.
-
-        """
-        key, certificate = directory / "peer.pem", directory / "cert.pem"
-        tm.ok(
-            u.Cli.run([
-                "openssl",
-                "req",
-                "-x509",
-                "-nodes",
-                "-newkey",
-                "rsa:2048",
-                "-days",
-                "1",
-                "-subj",
-                "/CN=127.0.0.1",
-                "-keyout",
-                str(key),
-                "-out",
-                str(certificate),
-            ])
-        )
-        tls = SSLContext(PROTOCOL_TLS_SERVER)
-        tls.load_cert_chain(certificate, key)
-        return tls
-
-    @staticmethod
     def _call(
         api: FlextApi, path: str, *, prepared: bool
     ) -> p.Result[p.Api.HttpResponse]:
@@ -240,7 +183,7 @@ class TestsFlextApiClientPorts:
                 """Hold the request until the test finishes."""
                 release.wait(10)
 
-        with self._peer(Handler) as base_url:
+        with u.Tests.peer(Handler) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(
                     Api={"base_url": base_url, "timeout": 0.2}
@@ -270,7 +213,7 @@ class TestsFlextApiClientPorts:
                 self.end_headers()
                 self.wfile.write(b"{}")
 
-        with self._peer(Handler, self._self_signed(tmp_path)) as base_url:
+        with u.Tests.peer(Handler, u.Tests.self_signed(tmp_path)) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(
                     Api={"base_url": base_url, "verify_ssl": verify}
@@ -314,7 +257,7 @@ class TestsFlextApiClientPorts:
                 self.send_response(200)
                 self.end_headers()
 
-        with self._peer(Handler) as base_url:
+        with u.Tests.peer(Handler) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(
                     Api={
@@ -327,7 +270,8 @@ class TestsFlextApiClientPorts:
             tm.ok(api.get("/"))
         tm.that(received, eq=[["Bearer issued"]])
 
-    def test_the_query_of_the_url_reaches_the_wire(self) -> None:
+    @staticmethod
+    def test_the_query_of_the_url_reaches_the_wire() -> None:
         """A query written in the URL is not dropped when no parameter is given."""
         paths: list[str] = []
 
@@ -340,7 +284,7 @@ class TestsFlextApiClientPorts:
                 self.send_response(200)
                 self.end_headers()
 
-        with self._peer(Handler) as base_url:
+        with u.Tests.peer(Handler) as base_url:
             api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
             tm.ok(api.get("/a?x=1&y=2"))
         tm.that(paths, eq=["/a?x=1&y=2"])
@@ -420,8 +364,9 @@ class TestsFlextApiClientPorts:
         tm.fail(outcome, has="cannot be sent")
 
     @FlextInfraTestRunner.nodes.mark.parametrize("asynchronous", [True, False])
+    @staticmethod
     def test_each_tls_name_has_its_own_handshake(
-        self, tmp_path: Path, *, asynchronous: bool
+        tmp_path: Path, *, asynchronous: bool
     ) -> None:
         """A pooled connection checked for one name never serves another name."""
         names: list[str | None] = []
@@ -438,10 +383,10 @@ class TestsFlextApiClientPorts:
                 self.end_headers()
                 self.wfile.write(b"{}")
 
-        tls = self._self_signed(tmp_path)
+        tls = u.Tests.self_signed(tmp_path)
         tls.sni_callback = lambda _socket, name, _context: names.append(name)
         requested = ["a.example", "b.example"]
-        with self._peer(Handler, tls) as base_url:
+        with u.Tests.peer(Handler, tls) as base_url:
             chosen = settings.clone(Api={"base_url": base_url, "verify_ssl": False})
             calls = [
                 m.Api.HttpRequest(url="/", sni_hostname=name) for name in requested

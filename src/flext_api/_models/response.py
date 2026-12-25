@@ -45,6 +45,15 @@ class FlextApiModelsResponse:
             bytes,
             m.Field(description="Exact response body bytes received on the wire"),
         ] = b""
+        url: Annotated[
+            str,
+            m.Field(
+                description=(
+                    "Address that answered, after any redirect, without user "
+                    "information"
+                )
+            ),
+        ] = ""
         request_id: Annotated[
             str,
             m.Field(description="Associated request ID for tracking"),

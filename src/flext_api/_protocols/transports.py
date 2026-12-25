@@ -15,9 +15,21 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from flext_api import t
+
 
 class FlextApiProtocolsTransports:
     """FLEXT API transport protocol namespace."""
+
+    @runtime_checkable
+    class HttpWireRequest(Protocol):
+        """Minimum request wire contract: what is asked, and where."""
+
+        @property
+        def method(self) -> str: ...
+
+        @property
+        def url(self) -> t.Api.WireUrl: ...
 
     @runtime_checkable
     class HttpWireResponse(Protocol):
@@ -30,7 +42,13 @@ class FlextApiProtocolsTransports:
         def headers(self) -> Mapping[str, str]: ...
 
         @property
+        def request(self) -> FlextApiProtocolsTransports.HttpWireRequest: ...
+
+        @property
         def status_code(self) -> int: ...
+
+        @property
+        def url(self) -> t.Api.WireUrl: ...
 
         @property
         def text(self) -> str: ...
