@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-from flext_api import c, p, r, t, u
+from flext_api import FlextApiTransport, c, p, r, t, u
 
 
 class FlextApiClientCodec:
@@ -87,7 +87,7 @@ class FlextApiClientCodec:
             ValueError,
             TypeError,
             KeyError,
-            u.Api.transport().nodes.HTTPError,
+            FlextApiTransport.nodes.HTTPError,
             ConnectionError,
         ) as exc:
             return r[t.Api.ResponseBody].fail_op("JSON deserialization", exc)
