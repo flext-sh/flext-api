@@ -10,7 +10,7 @@ from collections.abc import MutableSequence
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Self
 
-from flext_api import u
+from flext_api import FlextApiTransport
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
@@ -50,7 +50,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         if self._pool is not None:
             msg = "HTTP connection pool is already open"
             raise RuntimeError(msg)
-        self._pool = u.Api.transport().nodes.AsyncClient(
+        self._pool = FlextApiTransport.nodes.AsyncClient(
             verify=self.settings.Api.verify_ssl,
             trust_env=self.settings.Api.trust_env,
         )
@@ -77,6 +77,9 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
     ) -> p.Api.HttpWireResponse:
         """Send one prepared request through the open pool or a single-use client.
 
+        The rules that keep a request out of the pool are those of the
+        synchronous client.
+
         Returns:
             The raw wire response.
 
@@ -85,8 +88,10 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         verify = self._verify_tls(request)
         async with (
             nullcontext(pool)
-            if pool is not None and verify == self.settings.Api.verify_ssl
-            else u.Api.transport().nodes.AsyncClient(
+            if pool is not None
+            and not extensions
+            and verify == self.settings.Api.verify_ssl
+            else FlextApiTransport.nodes.AsyncClient(
                 verify=verify, trust_env=self.settings.Api.trust_env
             )
         ) as client:
