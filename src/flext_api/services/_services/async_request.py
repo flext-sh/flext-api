@@ -10,7 +10,7 @@ from collections.abc import MutableSequence
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Self
 
-import flext_api
+from flext_api import u
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
@@ -50,7 +50,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         if self._pool is not None:
             msg = "HTTP connection pool is already open"
             raise RuntimeError(msg)
-        self._pool = flext_api.u.Api.transport().nodes.AsyncClient(
+        self._pool = u.Api.transport().nodes.AsyncClient(
             verify=self.settings.Api.verify_ssl,
             trust_env=self.settings.Api.trust_env,
         )
@@ -91,7 +91,7 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
             if pool is not None
             and not extensions
             and verify == self.settings.Api.verify_ssl
-            else flext_api.u.Api.transport().nodes.AsyncClient(
+            else u.Api.transport().nodes.AsyncClient(
                 verify=verify, trust_env=self.settings.Api.trust_env
             )
         ) as client:

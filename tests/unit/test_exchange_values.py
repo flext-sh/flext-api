@@ -6,16 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import asyncio
 import json
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import m
+from tests import FlextApi, FlextApiAsyncClient, c, m, p, settings, tm, u
 
 
 class TestsFlextApiExchangeValues:
-    """Decoding, origin comparison and limits, without a connection."""
+    """Decoding, origin comparison, limits and the answer of each port."""
 
     class Peer(m.BaseModel):
         """Declared payload of the decoding cases."""
@@ -30,24 +30,50 @@ class TestsFlextApiExchangeValues:
             """Payload that accepts no other field."""
 
         content = json.dumps({f"bad\nline{index}": 1 for index in range(500)}).encode()
-        failure = tests.tm.fail(
-            tests.u.Api.decode_response(
+        failure = tm.fail(
+            u.Api.decode_response(
                 m.Api.HttpResponse(status_code=200, content=content), Closed
             )
         )
-        tests.tm.that(failure, lacks="\n")
-        tests.tm.that(len(failure), lt=700)
+        tm.that(failure, lacks="\n")
+        tm.that(len(failure), lt=700)
+
+    @staticmethod
+    def test_both_ports_answer_the_same_request_alike() -> None:
+        """A service that declares either port gets one answer from one peer."""
+
+        async def ask(
+            port: p.Api.AsyncRequester, request: m.Api.HttpRequest
+        ) -> p.Result[p.Api.HttpResponse]:
+            return await port.request(request)
+
+        seen: list[m.Api.HttpRequest] = []
+        request = m.Api.HttpRequest(method=c.Api.Method.GET, url="/orders")
+        with u.Tests.http_server(b'{"name":"north"}', seen) as base_url:
+            chosen = settings.clone(Api={"base_url": base_url})
+            blocking: p.Api.Requester = FlextApi(runtime_settings=chosen)
+            answers = (
+                tm.ok(blocking.request(request)),
+                tm.ok(
+                    asyncio.run(
+                        ask(FlextApiAsyncClient(runtime_settings=chosen), request)
+                    )
+                ),
+            )
+        tm.that(len(seen), eq=2)
+        tm.that(answers[0].status_code, eq=answers[1].status_code)
+        tm.that(answers[0].content, eq=answers[1].content)
 
     @staticmethod
     def test_a_long_transfer_budget_is_accepted() -> None:
         """The caller owns the budget; only non-positive values are refused."""
-        tests.tm.that(m.Api.HttpRequest(url="/", timeout=1800.0).timeout, eq=1800.0)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.c.ValidationError):
+        tm.that(m.Api.HttpRequest(url="/", timeout=1800.0).timeout, eq=1800.0)
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Api.HttpRequest(url="/", timeout=0.0)
-        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.c.ValidationError):
-            tests.settings.clone(Api={"timeout": 0.0})
+        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
+            settings.clone(Api={"timeout": 0.0})
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("status", "content", "error"),
         [
             (200, b'{"name":"alice"}', None),
@@ -64,17 +90,15 @@ class TestsFlextApiExchangeValues:
     ) -> None:
         """Only a successful, valid payload becomes the declared model."""
         response = m.Api.HttpResponse(status_code=status, content=content)
-        decoded = tests.u.Api.decode_response(
-            response, TestsFlextApiExchangeValues.Peer
-        )
+        decoded = u.Api.decode_response(response, TestsFlextApiExchangeValues.Peer)
         if error is None:
-            tests.tm.that(tests.tm.ok(decoded).name, eq="alice")
+            tm.that(tm.ok(decoded).name, eq="alice")
         else:
-            tests.tm.that(tests.tm.fail(decoded), has=error, lacks="echo")
-            tests.tm.that(repr(decoded), lacks="echo")
-            tests.tm.that(decoded.exception, none=True)
+            tm.that(tm.fail(decoded), has=error, lacks="echo")
+            tm.that(repr(decoded), lacks="echo")
+            tm.that(decoded.exception, none=True)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("left", "right", "same"),
         [
             ("https://h/a", "https://H:443/b", True),
@@ -87,17 +111,17 @@ class TestsFlextApiExchangeValues:
     @staticmethod
     def test_same_origin(left: str, right: str, *, same: bool) -> None:
         """Origins compare scheme, host and effective port."""
-        tests.tm.that(tests.u.Api.same_origin(left, right), eq=same)
+        tm.that(u.Api.same_origin(left, right), eq=same)
 
     @staticmethod
     def test_basic_authorization_follows_rfc_7617() -> None:
         """The RFC example encodes exactly; an ambiguous username is refused."""
-        tests.tm.that(
-            tests.u.Api.basic_authorization("Aladdin", "open sesame"),
+        tm.that(
+            u.Api.basic_authorization("Aladdin", "open sesame"),
             eq="Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==",
         )
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError):
-            tests.u.Api.basic_authorization("a:b", "c")
+        with FlextInfraTestRunner.nodes.raises(ValueError):
+            u.Api.basic_authorization("a:b", "c")
 
 
 __all__: list[str] = ["TestsFlextApiExchangeValues"]

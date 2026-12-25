@@ -4,7 +4,7 @@ Law: `~/.agents/rules/law.md`. Workspace contract: the branch-matched
 [FLEXT root](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md)
 (`../AGENTS.md` inside the workspace). This file holds only this package's facts.
 
-**Package:** `flext_api` · deps: `flext-core`, `flext-web`
+**Package:** `flext_api` · deps: `flext-core`, `flext-cli`
 
 ## Overview
 
@@ -18,24 +18,26 @@ belongs to `flext-web`. Consumers in FLEXT, measured on 2026-12-24: `flext-auth`
 ```text
 src/flext_api/
 ├── api.py            # FlextApi facade: typed HTTP methods over one client
+├── async_client.py   # FlextApiAsyncClient, published at the root
 ├── transport.py      # the only runtime import of the HTTP library
-├── services/         # FlextApiClient (sync) and FlextApiAsyncClient
+├── services/         # FlextApiClient (sync) and the shared parts
 ├── constants.py typings.py protocols.py models.py utilities.py   # AUTO-GENERATED facets
 └── _config.py _settings.py _constants/ _models/ _protocols/ _typings/ _utilities/
 ```
 
 ## Code Map
 
-| Need                              | Owner                                            |
-| --------------------------------- | ------------------------------------------------ |
-| One call                          | `FlextApi.get/post/put/patch/delete/request`     |
-| Many calls on one connection pool | `with FlextApi(...) as api:` or `api.close()`    |
-| Depend on HTTP without a library  | port `p.Api.Requester`                           |
-| Authenticate calls                | port `p.Api.CallCredentials`, injected           |
-| OAuth 2.0 client credentials      | `flext_auth.services.FlextAuthClientCredentials` |
-| Basic header (RFC 7617)           | `u.Api.basic_authorization`                      |
-| 2xx check plus typed payload      | `u.Api.decode_response(response, Model)`         |
-| Exact wire bytes                  | `FlextApiClient.request_wire`                    |
+| Need                              | Owner                                             |
+| --------------------------------- | ------------------------------------------------- |
+| One call                          | `FlextApi.get/post/put/patch/delete/request`      |
+| Many calls on one connection pool | `with FlextApi(...) as api:` or `api.close()`     |
+| Depend on HTTP without a library  | port `p.Api.Requester`, or `p.Api.AsyncRequester` |
+| Calls on an event loop            | `async with FlextApiAsyncClient(...) as client:`  |
+| Authenticate calls                | port `p.Api.CallCredentials`, injected            |
+| OAuth 2.0 client credentials      | `flext_auth.services.FlextAuthClientCredentials`  |
+| Basic header (RFC 7617)           | `u.Api.basic_authorization`                       |
+| 2xx check plus typed payload      | `u.Api.decode_response(response, Model)`          |
+| Exact wire bytes                  | `FlextApiClient.request_wire`                     |
 
 ## Conventions (specific to this package)
 

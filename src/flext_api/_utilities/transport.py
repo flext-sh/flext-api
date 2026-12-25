@@ -8,16 +8,16 @@ from __future__ import annotations
 
 from collections.abc import MutableSequence
 
-import flext_api
+from flext_api import FlextApiTransport
 
 
 class FlextApiUtilitiesTransport:
     """Resolve the native transport only for an HTTP operation."""
 
     @staticmethod
-    def transport() -> type[flext_api.FlextApiTransport]:
+    def transport() -> type[FlextApiTransport]:
         """Return the package's lazy transport capability."""
-        return flext_api.FlextApiTransport
+        return FlextApiTransport
 
 
 __all__: MutableSequence[str] = ["FlextApiUtilitiesTransport"]

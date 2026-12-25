@@ -20,8 +20,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated
 
+from flext_cli import m
 from flext_core import FlextSettings, FlextSettingsConfig, t
-from flext_web import m
 
 
 class FlextApiSettings(FlextSettings):
@@ -55,10 +55,6 @@ class FlextApiSettings(FlextSettings):
                 description="Default request timeout in seconds",
             ),
         ] = 30.0
-        max_retries: Annotated[
-            int,
-            m.Field(description="Maximum retry attempts"),
-        ] = 3
         verify_ssl: Annotated[
             bool,
             m.Field(description="Enable TLS certificate check"),
@@ -71,18 +67,6 @@ class FlextApiSettings(FlextSettings):
             default_factory=dict[str, str],
             description="Default headers applied to all requests",
         )
-        headers: Mapping[str, str] = m.Field(
-            default_factory=dict[str, str],
-            description="Compatibility headers bag",
-        )
-        log_requests: Annotated[
-            bool,
-            m.Field(description="Log outbound requests"),
-        ] = False
-        log_responses: Annotated[
-            bool,
-            m.Field(description="Log inbound responses"),
-        ] = False
 
     Api: ApiSettings = m.Field(
         default_factory=ApiSettings,

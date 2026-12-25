@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from flext_infra import FlextInfraTestRunner
 
-import tests
+from tests import FlextApi, settings, tm, u
 
 
 @FlextInfraTestRunner.nodes.fixture(scope="session", autouse=True)
@@ -19,8 +19,6 @@ def loaded_client() -> None:
     Session setup owns that cost; otherwise the first selected test pays for it
     out of the budget of its own call.
     """
-    with tests.u.Tests.http_server(b"{}") as base_url:
-        api = tests.FlextApi(
-            runtime_settings=tests.settings.clone(Api={"base_url": base_url})
-        )
-        tests.tm.ok(api.get("/"))
+    with u.Tests.http_server(b"{}") as base_url:
+        api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
+        tm.ok(api.get("/"))

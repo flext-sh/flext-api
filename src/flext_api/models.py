@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_web import FlextWebModels
+from flext_cli import FlextCliModels
 
 from flext_api._models import (
     FlextApiModelsConfig,
@@ -17,7 +17,7 @@ from flext_api._models import (
 )
 
 
-class FlextApiModels(FlextWebModels):
+class FlextApiModels(FlextCliModels):
     """HTTP domain models for flext-api."""
 
     class Api(

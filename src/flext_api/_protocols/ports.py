@@ -40,6 +40,16 @@ class FlextApiProtocolsPorts:
             ...
 
     @runtime_checkable
+    class AsyncRequester(Protocol):
+        """Awaitable form of ``Requester``, for a service that runs on an event loop."""
+
+        async def request(
+            self, request: (FlextApiProtocolsRequest.HttpRequest)
+        ) -> p.Result[FlextApiProtocolsResponse.HttpResponse]:
+            """Execute one prepared request."""
+            ...
+
+    @runtime_checkable
     class CredentialPortOptions(FlextCliProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 

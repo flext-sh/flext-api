@@ -15,7 +15,7 @@ from typing import cast
 
 from flext_tests import FlextTestsUtilities
 
-from flext_api import FlextApiUtilities, m
+from tests import FlextApiUtilities, m
 
 
 class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
