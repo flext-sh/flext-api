@@ -10,10 +10,11 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from ssl import PROTOCOL_TLS_SERVER, SSLContext
 from threading import Thread
-from typing import cast
 
-from flext_tests import FlextTestsUtilities
+from flext_tests import FlextTestsUtilities, tm
 
 from tests import FlextApiUtilities, m
 
@@ -82,17 +83,63 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                     if body:
                         self.wfile.write(body)
 
-            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            with TestsFlextApiUtilities.Tests.peer(Handler) as base_url:
+                yield base_url
+
+        @staticmethod
+        @contextmanager
+        def peer(
+            handler: type[BaseHTTPRequestHandler], tls: SSLContext | None = None
+        ) -> Generator[str]:
+            """Serve ``handler`` on a loopback port, over TLS when asked.
+
+            Yields:
+                The base URL of the peer.
+
+            """
+            server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            server.daemon_threads = True
+            if tls is not None:
+                server.socket = tls.wrap_socket(server.socket, server_side=True)
             # The default poll makes every shutdown wait up to half a second.
-            thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
-            thread.start()
+            Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+            scheme = "http" if tls is None else "https"
             try:
-                host, port = cast("tuple[str, int]", server.server_address)
-                yield f"http://{host}:{port}"
+                yield f"{scheme}://127.0.0.1:{server.server_port}"
             finally:
                 server.shutdown()
-                thread.join()
                 server.server_close()
+
+        @staticmethod
+        def self_signed(directory: Path) -> SSLContext:
+            """Build the TLS context of a peer that no authority signed.
+
+            Returns:
+                The server context with its new certificate loaded.
+
+            """
+            key, certificate = directory / "peer.pem", directory / "cert.pem"
+            tm.ok(
+                FlextApiUtilities.Cli.run([
+                    "openssl",
+                    "req",
+                    "-x509",
+                    "-nodes",
+                    "-newkey",
+                    "rsa:2048",
+                    "-days",
+                    "1",
+                    "-subj",
+                    "/CN=127.0.0.1",
+                    "-keyout",
+                    str(key),
+                    "-out",
+                    str(certificate),
+                ])
+            )
+            tls = SSLContext(PROTOCOL_TLS_SERVER)
+            tls.load_cert_chain(certificate, key)
+            return tls
 
 
 u = TestsFlextApiUtilities

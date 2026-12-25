@@ -9,7 +9,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import httpx2
+
+    from flext_api import p
 
 
 class FlextApiTypingsTransport:
@@ -21,6 +25,18 @@ class FlextApiTypingsTransport:
 
     type SyncTransport = httpx2.Client
     type AsyncTransport = httpx2.AsyncClient
+    type WireUrl = httpx2.URL
+    # The request, its address, headers, body and extensions, the redirects that
+    # the exchange followed, and whether it has left the origin of the first call.
+    type WireCall = tuple[
+        p.Api.HttpRequest,
+        str,
+        Mapping[str, str],
+        bytes,
+        Mapping[str, str],
+        int,
+        bool,
+    ]
 
 
 __all__: list[str] = ["FlextApiTypingsTransport"]
