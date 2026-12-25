@@ -42,6 +42,17 @@ class TestsFlextApiResponseWireContent:
         tm.that([request.url for request in seen], eq=["/extracts?pagina=2"])
 
     @staticmethod
+    def test_a_json_answer_without_a_body_is_an_answer() -> None:
+        """A service that accepts a call in silence did accept it."""
+        with u.Tests.http_server(b"") as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+            )
+            response = tm.ok(api.get("/"))
+
+        tm.that((response.status_code, response.content), eq=(200, b""))
+
+    @staticmethod
     def test_request_wire_preserves_a_bodyless_non_200() -> None:
         """The raw wire contract keeps the status and empty content."""
         with u.Tests.http_server(b"", status=204) as base_url:

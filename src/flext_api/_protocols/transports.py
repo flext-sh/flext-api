@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from flext_api import t
+
 
 class FlextApiProtocolsTransports:
     """FLEXT API transport protocol namespace."""
@@ -31,6 +33,9 @@ class FlextApiProtocolsTransports:
 
         @property
         def status_code(self) -> int: ...
+
+        @property
+        def url(self) -> t.Api.WireUrl: ...
 
         @property
         def text(self) -> str: ...

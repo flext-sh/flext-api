@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from http import HTTPMethod
+from http import HTTPMethod, HTTPStatus
 from types import MappingProxyType
 from typing import ClassVar
 
@@ -61,9 +61,23 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     HEADER_CONTENT_TYPE: ClassVar[str] = "Content-Type"
     HEADER_AUTHORIZATION: ClassVar[str] = "Authorization"
     HEADER_ACCEPT: ClassVar[str] = "Accept"
+    HEADERS_SENT_TO_ANY_ORIGIN: ClassVar[frozenset[str]] = frozenset({
+        "accept",
+        "accept-language",
+        "user-agent",
+    })
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
     URL_INVALID_ERROR: ClassVar[str] = "URL is not valid"
+    HEADER_LOCATION: ClassVar[str] = "Location"
+    REDIRECT_STATUSES: ClassVar[frozenset[int]] = frozenset({
+        HTTPStatus.MOVED_PERMANENTLY,
+        HTTPStatus.FOUND,
+        HTTPStatus.SEE_OTHER,
+        HTTPStatus.TEMPORARY_REDIRECT,
+        HTTPStatus.PERMANENT_REDIRECT,
+    })
+    REDIRECT_LIMIT_ERROR: ClassVar[str] = "redirect limit exceeded"
     DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
         FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
         FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,

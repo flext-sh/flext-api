@@ -20,6 +20,8 @@ class FlextApiClientCodec:
     ) -> p.Result[t.Api.ResponseBody]:
         """Deserialize response body based on content-type.
 
+        An answer that declares JSON and has no body has nothing to decode.
+
         Returns:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
@@ -32,6 +34,8 @@ class FlextApiClientCodec:
         if any(
             token in content_type for token in ("application/json", "application/vnd")
         ):
+            if not response.content:
+                return FlextApiClientCodec._deserialize_bytes(response)
             return FlextApiClientCodec._deserialize_json(response)
         if "text/" in content_type:
             return FlextApiClientCodec._deserialize_text(response)
