@@ -11,7 +11,7 @@ import json
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextApi, FlextApiAsyncClient, c, m, p, settings, tm, u
+from tests import FlextApi, FlextApiAsyncClient, c, m, p, settings, t, tm, u
 
 
 class TestsFlextApiExchangeValues:
@@ -21,6 +21,52 @@ class TestsFlextApiExchangeValues:
         """Declared payload of the decoding cases."""
 
         name: str
+
+    @staticmethod
+    def test_a_received_cookie_stays_with_the_shared_connections() -> None:
+        """The peer's cookie returns on calls that share the block's connections."""
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(b"{}", seen, cookie="visit=north") as base_url:
+            api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
+            with api:
+                tm.ok(api.get("/first"))
+                tm.ok(
+                    api.request(
+                        m.Api.HttpRequest(
+                            method=c.Api.Method.GET,
+                            url="/own-connection",
+                            verify_tls=not api.settings.Api.verify_ssl,
+                        )
+                    )
+                )
+                tm.ok(api.get("/second"))
+            tm.ok(api.get("/outside"))
+            with api:
+                tm.ok(api.get("/new-block"))
+        sent = {
+            request.url: {key.lower() for key in request.headers} for request in seen
+        }
+        tm.that({url for url, keys in sent.items() if "cookie" in keys}, eq={"/second"})
+
+    @staticmethod
+    def test_execute_logs_only_the_names_of_its_arguments(
+        capsys: t.Tests.CaptureFixture[str],
+    ) -> None:
+        """A value handed to ``execute`` never reaches the log."""
+        original_settings, original_options = u.logging_settings(), u.logging_options()
+        try:
+            u.configure_structlog(
+                settings=m.StructlogOptions(async_logging=False),
+                runtime_settings=u.resolve_logging_settings(log_level=c.LogLevel.INFO),
+            )
+            tm.ok(FlextApi().execute(account="example-value"))
+            logged = "".join(capsys.readouterr())
+        finally:
+            u.configure_structlog(
+                settings=original_options, runtime_settings=original_settings
+            )
+        tm.that(logged, has="account")
+        tm.that(logged, lacks="example-value")
 
     @staticmethod
     def test_a_hostile_payload_key_cannot_flood_or_forge_the_error() -> None:

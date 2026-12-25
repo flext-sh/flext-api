@@ -30,6 +30,8 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
             payload: bytes,
             seen: list[m.Api.HttpRequest] | None = None,
             status: int = 200,
+            *,
+            cookie: str | None = None,
         ) -> Generator[str]:
             """Serve bytes and retain POSTed JSON documents on a real local socket.
 
@@ -76,6 +78,8 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                         )
                     self.send_response(status_code)
                     self.send_header("content-type", "application/json")
+                    if cookie is not None:
+                        self.send_header("set-cookie", cookie)
                     if status_code != HTTPStatus.NO_CONTENT:
                         self.send_header("content-length", str(len(body)))
                     self.end_headers()
