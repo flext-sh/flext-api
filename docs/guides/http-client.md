@@ -103,9 +103,10 @@ Every call returns `p.Result[p.Api.HttpResponse]`.
 
 The wire response boundary is `p.Api.HttpTransportResponse`, distinct from the
 domain response contract `p.Api.HttpResponse`. Both are runtime-checkable
-protocols. Transport adapters resolve `u.Api.transport().nodes` on first use.
-Its `Client` and `AsyncClient` are the native HTTPX classes. The existing domain HTTP
-ports remain separate from these transport implementation details.
+protocols. Transport adapters import `FlextApiTransport` from `flext_api` and read
+`FlextApiTransport.nodes`; opening the letters does not load the HTTP library. Its
+`Client` and `AsyncClient` are the native HTTPX classes. The existing domain HTTP ports
+remain separate from these transport implementation details.
 Wire protocols annotate existing responses; the service constructs returned
 values with `m.Api.HttpResponse`, since protocols are never constructors.
 Native Rope rewires the transport declaration and its actual consumers together;
