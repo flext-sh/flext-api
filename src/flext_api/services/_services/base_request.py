@@ -33,10 +33,28 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         credentials: p.Api.CallCredentials | None = None
 
     def _build_url(self, path: str) -> p.Result[str]:
-        """Build full URL from base_url and path.
+        """Build the full URL and refuse one the transport cannot address.
+
+        The failure never quotes the URL, which may hold credentials.
 
         Returns:
-            The resulting ``p.Result[str]``.
+            The URL, or the reason it cannot be used.
+
+        """
+        try:
+            built = self._join_url(path)
+            if built.success:
+                _ = urlsplit(built.value).port
+                u.Api.transport().nodes.URL(built.value)
+        except (ValueError, u.Api.transport().nodes.InvalidURL):
+            return r[str].fail(c.Api.URL_INVALID_ERROR)
+        return built
+
+    def _join_url(self, path: str) -> p.Result[str]:
+        """Join ``path`` to the configured base, or keep it when absolute.
+
+        Returns:
+            The joined URL, or the failure of an empty path.
 
         """
         # Request defaults belong to this client's injected runtime settings,
@@ -45,7 +63,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         path_stripped = path.strip()
         if not path_stripped:
             return r[str].fail(c.Api.URL_PATH_EMPTY_ERROR)
-        if urlsplit(path_stripped).scheme in {"http", "https"}:
+        if urlsplit(path_stripped).scheme in c.Api.DEFAULT_PORTS:
             return r[str].ok(path_stripped)
         if not api_settings.base_url.strip():
             return r[str].ok(path_stripped)
@@ -64,9 +82,13 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             The credential headers to add, or the credential failure.
 
         """
-        if self.credentials is None or not u.Api.same_origin(
-            url, self.settings.Api.base_url.strip()
-        ):
+        if self.credentials is None:
+            return r[Mapping[str, str]].ok({})
+        try:
+            own = u.Api.same_origin(url, self.settings.Api.base_url.strip())
+        except ValueError:
+            return r[Mapping[str, str]].fail(c.Api.URL_INVALID_ERROR)
+        if not own:
             return r[Mapping[str, str]].ok({})
         return self.credentials.call_headers()
 
@@ -83,6 +105,31 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         for source in (self.settings.Api.default_headers, credentials, request):
             merged.update({name.lower(): (name, source[name]) for name in source})
         return dict(merged.values())
+
+    @staticmethod
+    def _wire_headers(url: str, headers: Mapping[str, str]) -> p.Result[str]:
+        """Check the headers and make their ``Authorization`` the only one.
+
+        The transport quotes a refused value in its error, so a malformed
+        credential stops here, where only the header name is reported. It also
+        turns user information of the URL into an ``Authorization`` that replaces
+        the declared one, so that part leaves the URL when a header exists.
+
+        Returns:
+            The URL to call, or the name of the header that cannot be sent.
+
+        """
+        for name, value in headers.items():
+            shown = f"{name}{value.replace('\t', ' ')}"
+            if value != value.strip() or not (shown.isascii() and shown.isprintable()):
+                return r[str].fail(f"header {name!a} cannot be sent")
+        parts = urlsplit(url)
+        if "@" not in parts.netloc or not any(
+            name.lower() == c.Api.HEADER_AUTHORIZATION.lower() for name in headers
+        ):
+            return r[str].ok(url)
+        host = parts.netloc.rpartition("@")[2]
+        return r[str].ok(parts._replace(netloc=host).geturl())
 
     def _timeout(self, request: p.Api.HttpRequest) -> float:
         """Return the request budget, or the configured one when absent."""
@@ -129,13 +176,20 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
                 credential_result,
             )
         headers = self._merge_headers(credential_result.value, request.headers)
+        wire_result = self._wire_headers(url_result.value, headers)
+        if wire_result.failure:
+            return r[
+                tuple[str, Mapping[str, str], bytes, Mapping[str, str]]
+            ].from_failure(
+                wire_result,
+            )
         extensions: Mapping[str, str] = (
             {c.Api.REQUEST_EXTENSION_SNI_HOSTNAME: request.sni_hostname}
             if request.sni_hostname
             else {}
         )
         return r[tuple[str, Mapping[str, str], bytes, Mapping[str, str]]].ok((
-            url_result.value,
+            wire_result.value,
             headers,
             body_result.value,
             extensions,
@@ -161,6 +215,8 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(send(request, url, headers, body, extensions))
+        except u.Api.transport().nodes.InvalidURL:
+            return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
         except u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
@@ -189,6 +245,8 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             return self._handle_response(
                 await send(request, url, headers, body, extensions)
             )
+        except u.Api.transport().nodes.InvalidURL:
+            return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
         except u.Api.transport().nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 

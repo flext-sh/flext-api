@@ -61,7 +61,7 @@ class FlextApiSettings(FlextSettings):
         ] = True
         trust_env: Annotated[
             bool,
-            m.Field(description="Read proxies and netrc from the environment"),
+            m.Field(description="Read proxies from the environment"),
         ] = True
         default_headers: Mapping[str, str] = m.Field(
             default_factory=dict[str, str],

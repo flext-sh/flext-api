@@ -10,7 +10,7 @@ from base64 import b64encode
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from flext_core import u
+from flext_cli import u
 
 from flext_api import c, r
 

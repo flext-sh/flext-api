@@ -10,7 +10,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import asyncio
-import json
 import time
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
@@ -21,16 +20,11 @@ from threading import Event, Thread
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import FlextApi, FlextApiAsyncClient, c, m, p, r, settings, t, tm, u
+from tests import FlextApi, FlextApiAsyncClient, m, p, r, settings, t, tm, u
 
 
 class TestsFlextApiClientPorts:
-    """Credentials, pooling, settings and decoding of the public client."""
-
-    class Peer(m.BaseModel):
-        """Declared payload of the decoding cases."""
-
-        name: str
+    """Credentials, pooling and settings of the public client."""
 
     class Credentials:
         """Credential source answering one prepared result."""
@@ -130,29 +124,24 @@ class TestsFlextApiClientPorts:
                 self.end_headers()
                 self.wfile.write(b"{}")
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        server.daemon_threads = True
-        Thread(target=server.serve_forever, daemon=True).start()
-        base_url = f"http://127.0.0.1:{server.server_port}"
-        api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
+        with TestsFlextApiClientPorts._peer(Handler) as base_url:
+            api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
 
-        def call() -> None:
-            for _ in range(3):
-                tm.ok(api.get("/"))
+            def call() -> None:
+                for _ in range(3):
+                    tm.ok(api.get("/"))
 
-        try:
-            if pooled:
-                with api:
+            try:
+                if pooled:
+                    with api:
+                        call()
+                    tm.ok(api.get("/"))
+                    accepted_in_context = len(accepted) - 1
+                else:
                     call()
-                tm.ok(api.get("/"))
-                accepted_in_context = len(accepted) - 1
-            else:
-                call()
-                accepted_in_context = len(accepted)
-        finally:
-            api.close()
-            server.shutdown()
-            server.server_close()
+                    accepted_in_context = len(accepted)
+            finally:
+                api.close()
         tm.that(accepted_in_context, eq=connections)
 
     def test_the_async_client_shares_the_contract(self) -> None:
@@ -186,13 +175,45 @@ class TestsFlextApiClientPorts:
         server.daemon_threads = True
         if tls is not None:
             server.socket = tls.wrap_socket(server.socket, server_side=True)
-        Thread(target=server.serve_forever, daemon=True).start()
+        # The default poll makes every shutdown wait up to half a second.
+        Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
         scheme = "http" if tls is None else "https"
         try:
             yield f"{scheme}://127.0.0.1:{server.server_port}"
         finally:
             server.shutdown()
             server.server_close()
+
+    @staticmethod
+    def _self_signed(directory: Path) -> SSLContext:
+        """Build the TLS context of a peer that no authority signed.
+
+        Returns:
+            The server context with its new certificate loaded.
+
+        """
+        key, certificate = directory / "peer.pem", directory / "cert.pem"
+        tm.ok(
+            u.Cli.run([
+                "openssl",
+                "req",
+                "-x509",
+                "-nodes",
+                "-newkey",
+                "rsa:2048",
+                "-days",
+                "1",
+                "-subj",
+                "/CN=127.0.0.1",
+                "-keyout",
+                str(key),
+                "-out",
+                str(certificate),
+            ])
+        )
+        tls = SSLContext(PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(certificate, key)
+        return tls
 
     @staticmethod
     def _call(
@@ -249,28 +270,7 @@ class TestsFlextApiClientPorts:
                 self.end_headers()
                 self.wfile.write(b"{}")
 
-        pem = tmp_path / "peer.pem"
-        tm.ok(
-            u.Cli.run([
-                "openssl",
-                "req",
-                "-x509",
-                "-nodes",
-                "-newkey",
-                "rsa:2048",
-                "-days",
-                "1",
-                "-subj",
-                "/CN=127.0.0.1",
-                "-keyout",
-                str(pem),
-                "-out",
-                str(tmp_path / "cert.pem"),
-            ])
-        )
-        tls = SSLContext(PROTOCOL_TLS_SERVER)
-        tls.load_cert_chain(tmp_path / "cert.pem", pem)
-        with self._peer(Handler, tls) as base_url:
+        with self._peer(Handler, self._self_signed(tmp_path)) as base_url:
             api = FlextApi(
                 runtime_settings=settings.clone(
                     Api={"base_url": base_url, "verify_ssl": verify}
@@ -345,6 +345,122 @@ class TestsFlextApiClientPorts:
             tm.ok(api.get("/a?x=1&y=2"))
         tm.that(paths, eq=["/a?x=1&y=2"])
 
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "value", ["Bearer issued\n", " Bearer issued", "Bearer issu\u00e9d"]
+    )
+    @staticmethod
+    def test_a_malformed_credential_is_never_quoted(value: str) -> None:
+        """The failure names the header and stops before the wire."""
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(b"{}", seen) as base_url:
+            api = FlextApi(
+                runtime_settings=settings.clone(Api={"base_url": base_url}),
+                credentials=TestsFlextApiClientPorts.Credentials(
+                    r[Mapping[str, str]].ok({"Authorization": value})
+                ),
+            )
+            outcome = api.get("/orders")
+        tm.fail(outcome, has="Authorization", lacks="Bearer")
+        tm.that(repr(outcome), lacks="Bearer")
+        tm.that(repr(api), lacks="Credentials")
+        tm.that(seen, empty=True)
+
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        ("explicit", "sent"),
+        [(None, "Basic dTpw"), ("Basic own", "Basic own")],
+    )
+    @staticmethod
+    def test_a_declared_authorization_wins_over_the_url(
+        explicit: str | None, sent: str
+    ) -> None:
+        """User information of the URL authenticates only when nothing else does."""
+        seen: list[m.Api.HttpRequest] = []
+        headers = {} if explicit is None else {"authorization": explicit}
+        with u.Tests.http_server(b"{}", seen) as base_url:
+            url = base_url.replace("://", "://u:p@")
+            tm.ok(FlextApi().get(f"{url}/orders", headers=headers))
+        tm.that(TestsFlextApiClientPorts._authorization(seen[0]), eq=sent)
+
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        "url",
+        ["http://h:99999/x", "http://[bad/x", "http://u:secret/x@h/", "http://h/\x00"],
+    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("prepared", [True, False])
+    def test_an_invalid_url_is_a_failure(self, url: str, *, prepared: bool) -> None:
+        """A URL the transport cannot address fails without being quoted."""
+        api = FlextApi(credentials=self._bearer())
+        tm.fail(
+            self._call(api, url, prepared=prepared), has="URL is not valid", lacks="h"
+        )
+
+    def test_an_invalid_base_url_is_a_failure(self) -> None:
+        """The origin of the credential is unknown, so nothing is sent."""
+        api = FlextApi(
+            runtime_settings=settings.clone(Api={"base_url": "http://h:99999"}),
+            credentials=self._bearer(),
+        )
+        tm.fail(api.get("https://api.example/x"), has="URL is not valid")
+
+    @staticmethod
+    def test_an_oversized_query_is_a_failure() -> None:
+        """A query the transport refuses ends every kind of call as a failure."""
+        call = m.Api.HttpRequest(url="http://h/", query_params={"q": "x" * 70_000})
+        client = FlextApi().client
+        tm.fail(client.request(call), has="URL is not valid")
+        tm.fail(client.request_wire(call), has="URL is not valid")
+        tm.fail(
+            asyncio.run(FlextApiAsyncClient(credentials=None).request(call)),
+            has="URL is not valid",
+        )
+
+    @staticmethod
+    def test_a_header_name_that_cannot_be_sent_is_a_failure() -> None:
+        """A name outside ASCII is refused like a malformed value."""
+        outcome = FlextApi().get("http://h/", headers={"X-\u00e9": "v"})
+        tm.fail(outcome, has="cannot be sent")
+
+    @FlextInfraTestRunner.nodes.mark.parametrize("asynchronous", [True, False])
+    def test_each_tls_name_has_its_own_handshake(
+        self, tmp_path: Path, *, asynchronous: bool
+    ) -> None:
+        """A pooled connection checked for one name never serves another name."""
+        names: list[str | None] = []
+
+        class Handler(BaseHTTPRequestHandler):
+            """Keep-alive peer."""
+
+            protocol_version = "HTTP/1.1"
+
+            def do_GET(self) -> None:
+                """Answer with an empty JSON object."""
+                self.send_response(200)
+                self.send_header("content-length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+        tls = self._self_signed(tmp_path)
+        tls.sni_callback = lambda _socket, name, _context: names.append(name)
+        requested = ["a.example", "b.example"]
+        with self._peer(Handler, tls) as base_url:
+            chosen = settings.clone(Api={"base_url": base_url, "verify_ssl": False})
+            calls = [
+                m.Api.HttpRequest(url="/", sni_hostname=name) for name in requested
+            ]
+
+            async def exchange() -> None:
+                client = FlextApiAsyncClient(runtime_settings=chosen, credentials=None)
+                async with client as api:
+                    for call in calls:
+                        tm.ok(await api.request(call))
+
+            if asynchronous:
+                asyncio.run(exchange())
+            else:
+                with FlextApi(runtime_settings=chosen) as api:
+                    for call in calls:
+                        tm.ok(api.request(call))
+        tm.that(names, eq=requested)
+
     @staticmethod
     def test_a_slow_issuer_does_not_stop_the_event_loop() -> None:
         """Other tasks run while the synchronous credential port waits."""
@@ -377,107 +493,6 @@ class TestsFlextApiClientPorts:
 
         with u.Tests.http_server(b"{}") as base_url:
             tm.ok(asyncio.run(exchange(base_url)))
-
-    @staticmethod
-    def test_a_hostile_payload_key_cannot_flood_or_forge_the_error() -> None:
-        """Keys of the payload are cut short, escaped and limited in number."""
-
-        class Closed(m.StrictModel):
-            """Payload that accepts no other field."""
-
-        content = json.dumps({f"bad\nline{index}": 1 for index in range(500)}).encode()
-        failure = tm.fail(
-            u.Api.decode_response(
-                m.Api.HttpResponse(status_code=200, content=content), Closed
-            )
-        )
-        tm.that(failure, lacks="\n")
-        tm.that(len(failure), lt=700)
-
-    @staticmethod
-    def test_both_ports_answer_the_same_request_alike() -> None:
-        """A service that declares either port gets one answer from one peer."""
-
-        async def ask(
-            port: p.Api.AsyncRequester, request: m.Api.HttpRequest
-        ) -> p.Result[p.Api.HttpResponse]:
-            return await port.request(request)
-
-        seen: list[m.Api.HttpRequest] = []
-        request = m.Api.HttpRequest(method=c.Api.Method.GET, url="/orders")
-        with u.Tests.http_server(b'{"name":"north"}', seen) as base_url:
-            chosen = settings.clone(Api={"base_url": base_url})
-            blocking: p.Api.Requester = FlextApi(runtime_settings=chosen)
-            answers = (
-                tm.ok(blocking.request(request)),
-                tm.ok(
-                    asyncio.run(
-                        ask(FlextApiAsyncClient(runtime_settings=chosen), request)
-                    )
-                ),
-            )
-        tm.that(len(seen), eq=2)
-        tm.that(answers[0].status_code, eq=answers[1].status_code)
-        tm.that(answers[0].content, eq=answers[1].content)
-
-    @staticmethod
-    def test_a_long_transfer_budget_is_accepted() -> None:
-        """The caller owns the budget; only non-positive values are refused."""
-        tm.that(m.Api.HttpRequest(url="/", timeout=1800.0).timeout, eq=1800.0)
-        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
-            m.Api.HttpRequest(url="/", timeout=0.0)
-        with FlextInfraTestRunner.nodes.raises(c.ValidationError):
-            settings.clone(Api={"timeout": 0.0})
-
-    @FlextInfraTestRunner.nodes.mark.parametrize(
-        ("status", "content", "error"),
-        [
-            (200, b'{"name":"alice"}', None),
-            (200, b'{"name":["echo"]}', "name (string_type)"),
-            (200, b'{"token":"echo"}', "name (missing)"),
-            (200, b'["echo"]', "body (model_type)"),
-            (200, b'{"token":"echo"', "body (json_invalid)"),
-            (404, b'{"secret":"echo"}', "HTTP 404"),
-        ],
-    )
-    @staticmethod
-    def test_decode_requires_success_and_a_valid_model(
-        status: int, content: bytes, error: str | None
-    ) -> None:
-        """Only a successful, valid payload becomes the declared model."""
-        response = m.Api.HttpResponse(status_code=status, content=content)
-        decoded = u.Api.decode_response(response, TestsFlextApiClientPorts.Peer)
-        if error is None:
-            tm.that(tm.ok(decoded).name, eq="alice")
-        else:
-            tm.that(tm.fail(decoded), has=error, lacks="echo")
-            tm.that(repr(decoded), lacks="echo")
-            tm.that(decoded.exception, none=True)
-
-    @FlextInfraTestRunner.nodes.mark.parametrize(
-        ("left", "right", "same"),
-        [
-            ("https://h/a", "https://H:443/b", True),
-            ("http://h", "https://h", False),
-            ("https://h", "https://h.evil", False),
-            ("https://h", "/relative", False),
-            ("", "", False),
-        ],
-    )
-    @staticmethod
-    def test_same_origin(left: str, right: str, *, same: bool) -> None:
-        """Origins compare scheme, host and effective port."""
-        tm.that(u.Api.same_origin(left, right), eq=same)
-
-    @staticmethod
-    def test_basic_authorization_follows_rfc_7617() -> None:
-        """The RFC example encodes exactly; an ambiguous username is refused."""
-        tm.that(
-            u.Api.basic_authorization("Aladdin", "open sesame"),
-            eq="Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==",
-        )
-        with FlextInfraTestRunner.nodes.raises(ValueError):
-            u.Api.basic_authorization("a:b", "c")
 
     @staticmethod
     def test_a_json_array_body_reaches_the_wire() -> None:

@@ -77,6 +77,9 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
     ) -> p.Api.HttpWireResponse:
         """Send one prepared request through the open pool or a single-use client.
 
+        The rules that keep a request out of the pool are those of the
+        synchronous client.
+
         Returns:
             The raw wire response.
 
@@ -85,7 +88,9 @@ class FlextApiClientAsyncRequest(FlextApiClientBaseRequest):
         verify = self._verify_tls(request)
         async with (
             nullcontext(pool)
-            if pool is not None and verify == self.settings.Api.verify_ssl
+            if pool is not None
+            and not extensions
+            and verify == self.settings.Api.verify_ssl
             else u.Api.transport().nodes.AsyncClient(
                 verify=verify, trust_env=self.settings.Api.trust_env
             )
