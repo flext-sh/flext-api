@@ -20,6 +20,10 @@ class FlextApiClientCodec:
     ) -> p.Result[t.Api.ResponseBody]:
         """Deserialize response body based on content-type.
 
+        By RFC 9110, section 6.4.2, an answer to ``HEAD``, a 204 and a 304 have no
+        content, whatever they declare. Any other answer that declares JSON and
+        carries none breaks its own contract, and is a failure.
+
         Returns:
             The resulting ``p.Result[t.Api.ResponseBody]``.
 
@@ -32,6 +36,11 @@ class FlextApiClientCodec:
         if any(
             token in content_type for token in ("application/json", "application/vnd")
         ):
+            if (
+                response.request.method == c.Api.Method.HEAD
+                or response.status_code in c.Api.STATUSES_WITHOUT_CONTENT
+            ):
+                return FlextApiClientCodec._deserialize_bytes(response)
             return FlextApiClientCodec._deserialize_json(response)
         if "text/" in content_type:
             return FlextApiClientCodec._deserialize_text(response)
