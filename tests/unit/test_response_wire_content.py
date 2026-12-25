@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from http import HTTPStatus
+
 from flext_infra import FlextInfraTestRunner
 
 from tests import FlextApi, c, m, settings, t, tm, u
@@ -40,6 +42,32 @@ class TestsFlextApiResponseWireContent:
 
         tm.ok(result.success)
         tm.that([request.url for request in seen], eq=["/extracts?pagina=2"])
+
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        ("method", "status", "accepted"),
+        [
+            ("GET", HTTPStatus.OK, False),
+            ("GET", HTTPStatus.NO_CONTENT, True),
+            ("GET", HTTPStatus.NOT_MODIFIED, True),
+            ("HEAD", HTTPStatus.OK, True),
+        ],
+    )
+    @staticmethod
+    def test_only_http_decides_that_an_answer_has_no_content(
+        method: str, status: HTTPStatus, *, accepted: bool
+    ) -> None:
+        """An empty answer that declares JSON fails, unless HTTP forbids content."""
+        with u.Tests.http_server(b"", status=status) as base_url:
+            api = FlextApi(runtime_settings=settings.clone(Api={"base_url": base_url}))
+            outcome = api.request(
+                m.Api.HttpRequest.model_validate({"url": base_url, "method": method})
+            )
+
+        if accepted:
+            response = tm.ok(outcome)
+            tm.that((response.status_code, response.content), eq=(status, b""))
+        else:
+            tm.fail(outcome, has="JSON deserialization failed")
 
     @staticmethod
     def test_request_wire_preserves_a_bodyless_non_200() -> None:
