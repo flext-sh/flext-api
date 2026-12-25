@@ -1,4 +1,4 @@
-"""Behavioral tests for the httpx transport owner exposed through ``u.Api``.
+"""Behavioral tests for the httpx transport owner published at the root.
 
 Copyright (c) 2025 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -10,7 +10,7 @@ from http import HTTPStatus
 
 from flext_infra import FlextInfraTestRunner
 
-from tests import p, tm, u
+from tests import FlextApiTransport, p, tm
 
 
 class TestsFlextApiUtilitiesTransport:
@@ -20,11 +20,11 @@ class TestsFlextApiUtilitiesTransport:
     def test_client_constructs_and_closes_through_the_owner() -> None:
         """A real client constructs, narrows and closes.
 
-        Construction routes through ``u.Api.transport().nodes.Client``.
+        Construction routes through ``FlextApiTransport.nodes.Client``.
         """
-        client = u.Api.transport().nodes.Client(timeout=2.0)
+        client = FlextApiTransport.nodes.Client(timeout=2.0)
         try:
-            tm.ok(isinstance(client, u.Api.transport().nodes.Client))
+            tm.ok(isinstance(client, FlextApiTransport.nodes.Client))
             tm.fail(client.is_closed)
         finally:
             client.close()
@@ -34,41 +34,41 @@ class TestsFlextApiUtilitiesTransport:
     @staticmethod
     async def test_async_client_constructs_and_closes_through_the_owner() -> None:
         """Open and close an asynchronous transport client."""
-        async with u.Api.transport().nodes.AsyncClient(timeout=2.0) as client:
+        async with FlextApiTransport.nodes.AsyncClient(timeout=2.0) as client:
             tm.fail(client.is_closed)
         tm.ok(client.is_closed)
 
     @staticmethod
     def test_status_error_is_raised_and_caught_through_the_owner() -> None:
         """A conflict response raises the owner status error and its base."""
-        with u.Api.transport().nodes.Client() as client:
+        with FlextApiTransport.nodes.Client() as client:
             request = client.build_request("GET", "https://service.example/items")
-        response: p.Api.HttpWireResponse = u.Api.transport().nodes.Response(
+        response: p.Api.HttpWireResponse = FlextApiTransport.nodes.Response(
             HTTPStatus.CONFLICT,
             request=request,
         )
         with FlextInfraTestRunner.nodes.raises(
-            u.Api.transport().nodes.HTTPStatusError
+            FlextApiTransport.nodes.HTTPStatusError
         ) as caught:
             response.raise_for_status()
-        tm.ok(isinstance(caught.value, u.Api.transport().nodes.HTTPError))
+        tm.ok(isinstance(caught.value, FlextApiTransport.nodes.HTTPError))
         tm.that(caught.value.response.status_code, eq=HTTPStatus.CONFLICT)
 
     @staticmethod
     def test_request_error_is_caught_through_the_owner() -> None:
         """An unsupported scheme fails before I/O with the owner request error."""
         with (
-            u.Api.transport().nodes.Client() as client,
+            FlextApiTransport.nodes.Client() as client,
             FlextInfraTestRunner.nodes.raises(
-                u.Api.transport().nodes.RequestError
+                FlextApiTransport.nodes.RequestError
             ) as caught,
         ):
             client.get("ftp://service.example/items")
-        tm.ok(isinstance(caught.value, u.Api.transport().nodes.HTTPError))
+        tm.ok(isinstance(caught.value, FlextApiTransport.nodes.HTTPError))
         tm.that(
             issubclass(
-                u.Api.transport().nodes.TimeoutException,
-                u.Api.transport().nodes.RequestError,
+                FlextApiTransport.nodes.TimeoutException,
+                FlextApiTransport.nodes.RequestError,
             ),
             eq=True,
         )

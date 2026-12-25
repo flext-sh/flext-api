@@ -10,7 +10,7 @@ from collections.abc import MutableSequence
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Self
 
-from flext_api import p, r, t, u
+from flext_api import FlextApiTransport, p, r, t
 from flext_api.services._services import FlextApiClientBaseRequest
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
             return r[p.Api.HttpWireResponse].ok(
                 self._send(request, url, headers, body, extensions)
             )
-        except u.Api.transport().nodes.HTTPError as exc:
+        except FlextApiTransport.nodes.HTTPError as exc:
             return r[p.Api.HttpWireResponse].fail(str(exc))
 
     def __enter__(self) -> Self:
@@ -68,7 +68,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         if self._pool is not None:
             msg = "HTTP connection pool is already open"
             raise RuntimeError(msg)
-        self._pool = u.Api.transport().nodes.Client(
+        self._pool = FlextApiTransport.nodes.Client(
             verify=self.settings.Api.verify_ssl,
             trust_env=self.settings.Api.trust_env,
         )
@@ -111,7 +111,7 @@ class FlextApiClientRequest(FlextApiClientBaseRequest):
         with (
             nullcontext(pool)
             if pool is not None and verify == self.settings.Api.verify_ssl
-            else u.Api.transport().nodes.Client(
+            else FlextApiTransport.nodes.Client(
                 verify=verify, trust_env=self.settings.Api.trust_env
             )
         ) as client:

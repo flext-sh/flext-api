@@ -12,7 +12,6 @@ from flext_cli import FlextCliUtilities
 from flext_api._utilities import (
     FlextApiUtilitiesExchange,
     FlextApiUtilitiesRequestUtils,
-    FlextApiUtilitiesTransport,
 )
 
 
@@ -21,7 +20,6 @@ class FlextApiUtilities(FlextCliUtilities):
 
     class Api(
         FlextApiUtilitiesRequestUtils,
-        FlextApiUtilitiesTransport,
         FlextApiUtilitiesExchange,
     ):
         """API-specific utility namespace."""

@@ -11,7 +11,7 @@ from collections.abc import Mapping, MutableSequence
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from flext_api import c, m, p, r, t, u
+from flext_api import FlextApiTransport, c, m, p, r, t, u
 from flext_api.services._services import FlextApiClientCodec
 
 if TYPE_CHECKING:
@@ -161,7 +161,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(send(request, url, headers, body, extensions))
-        except u.Api.transport().nodes.HTTPError as exc:
+        except FlextApiTransport.nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     async def _execute_request_async(
@@ -189,7 +189,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             return self._handle_response(
                 await send(request, url, headers, body, extensions)
             )
-        except u.Api.transport().nodes.HTTPError as exc:
+        except FlextApiTransport.nodes.HTTPError as exc:
             return self._handle_transport_error(exc, "HTTP client request")
 
     def _handle_response(

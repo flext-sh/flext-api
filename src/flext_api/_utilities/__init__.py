@@ -14,18 +14,12 @@ from flext_core.lazy import install_lazy_exports
 if TYPE_CHECKING:
     from flext_api._utilities.exchange import FlextApiUtilitiesExchange
     from flext_api._utilities.request_utils import FlextApiUtilitiesRequestUtils
-    from flext_api._utilities.transport import FlextApiUtilitiesTransport
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextApiUtilitiesExchange": ".exchange",
     "FlextApiUtilitiesRequestUtils": ".request_utils",
-    "FlextApiUtilitiesTransport": ".transport",
 }
-__all__ = (
-    "FlextApiUtilitiesExchange",
-    "FlextApiUtilitiesRequestUtils",
-    "FlextApiUtilitiesTransport",
-)
+__all__ = ("FlextApiUtilitiesExchange", "FlextApiUtilitiesRequestUtils")
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
