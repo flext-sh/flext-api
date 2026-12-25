@@ -20,6 +20,13 @@ class FlextApiProtocolsTransports:
     """FLEXT API transport protocol namespace."""
 
     @runtime_checkable
+    class HttpWireRequest(Protocol):
+        """Minimum request wire contract: how the answer was asked."""
+
+        @property
+        def method(self) -> str: ...
+
+    @runtime_checkable
     class HttpWireResponse(Protocol):
         """Minimum response wire contract consumed by API services."""
 
@@ -28,6 +35,9 @@ class FlextApiProtocolsTransports:
 
         @property
         def headers(self) -> Mapping[str, str]: ...
+
+        @property
+        def request(self) -> FlextApiProtocolsTransports.HttpWireRequest: ...
 
         @property
         def status_code(self) -> int: ...
