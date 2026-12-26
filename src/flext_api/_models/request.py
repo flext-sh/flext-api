@@ -10,7 +10,7 @@ from collections.abc import Mapping, MutableSequence
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
-from flext_cli import m, u
+from flext_cli import m
 
 from flext_api import c, t
 
@@ -91,12 +91,7 @@ class FlextApiModelsRequest:
             """
             if v is None:
                 return {}
-            validated: t.Api.RequestBody = u.type_adapter(
-                t.Api.RequestBody
-            ).validate_python(
-                v,
-            )
-            return validated
+            return m.type_adapter(t.Api.RequestBody).validate_python(v)
 
         # Why: bare form (no return_type kwarg) resolves to the positional
         # overload pyrefly's stub actually carries; the property's own `-> str`
