@@ -16,9 +16,13 @@ class FlextApiClientCodec:
 
     @staticmethod
     def _deserialize_body(
+        request: p.Api.HttpRequest,
         response: p.Api.HttpWireResponse,
     ) -> p.Result[t.Api.ResponseBody]:
         """Deserialize response body based on content-type.
+
+        An answer to ``HEAD``, a 204 and a 304 have no content (RFC 9110, section
+        6.4), so there is no JSON to read even when they declare it.
 
         Returns:
             The resulting ``p.Result[t.Api.ResponseBody]``.
@@ -32,6 +36,11 @@ class FlextApiClientCodec:
         if any(
             token in content_type for token in ("application/json", "application/vnd")
         ):
+            if (
+                request.method == c.Api.Method.HEAD
+                or response.status_code in c.Api.STATUSES_WITHOUT_CONTENT
+            ):
+                return FlextApiClientCodec._deserialize_bytes(response)
             return FlextApiClientCodec._deserialize_json(response)
         if "text/" in content_type:
             return FlextApiClientCodec._deserialize_text(response)
