@@ -214,7 +214,9 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             return r[p.Api.HttpResponse].from_failure(prepared)
         url, headers, body, extensions = prepared.value
         try:
-            return self._handle_response(send(request, url, headers, body, extensions))
+            return self._handle_response(
+                request, send(request, url, headers, body, extensions)
+            )
         except FlextApiTransport.nodes.InvalidURL:
             return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
         except FlextApiTransport.nodes.HTTPError as exc:
@@ -243,7 +245,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
         url, headers, body, extensions = prepared.value
         try:
             return self._handle_response(
-                await send(request, url, headers, body, extensions)
+                request, await send(request, url, headers, body, extensions)
             )
         except FlextApiTransport.nodes.InvalidURL:
             return r[p.Api.HttpResponse].fail(c.Api.URL_INVALID_ERROR)
@@ -252,6 +254,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
 
     def _handle_response(
         self,
+        request: p.Api.HttpRequest,
         response: p.Api.HttpWireResponse,
     ) -> p.Result[p.Api.HttpResponse]:
         """Process HTTP response into HttpResponse model.
@@ -260,7 +263,7 @@ class FlextApiClientBaseRequest(FlextApiClientCodec):
             The resulting ``p.Result[p.Api.HttpResponse]``.
 
         """
-        return self._deserialize_body(response).flat_map(
+        return self._deserialize_body(request, response).flat_map(
             lambda body: u.try_(
                 lambda: m.Api.HttpResponse(
                     status_code=response.status_code,
