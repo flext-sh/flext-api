@@ -104,14 +104,8 @@ constraints are we under?]
 ### ADR Generation Script
 
 ```bash
-# Generate ADR/index artifacts
-make docs DOCS_PHASE=generate
-
-# Validate ADR links and references
-make docs DOCS_PHASE=validate
-
-# Run full documentation pipeline
-make docs
+# Generate ADR/index artifacts, validate links and references
+make check
 ```
 
 ### Integration with Development

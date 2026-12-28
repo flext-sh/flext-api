@@ -7,22 +7,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_web import FlextWebUtilities
+from flext_cli import FlextCliUtilities
 
 from flext_api._utilities import (
+    FlextApiUtilitiesExchange,
     FlextApiUtilitiesRequestUtils,
-    FlextApiUtilitiesSerializers,
-    FlextApiUtilitiesTransport,
 )
 
 
-class FlextApiUtilities(FlextWebUtilities):
+class FlextApiUtilities(FlextCliUtilities):
     """FlextApi utilities extending FlextUtilities with API-specific helpers."""
 
     class Api(
         FlextApiUtilitiesRequestUtils,
-        FlextApiUtilitiesSerializers,
-        FlextApiUtilitiesTransport,
+        FlextApiUtilitiesExchange,
     ):
         """API-specific utility namespace."""
 

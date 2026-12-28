@@ -7,12 +7,12 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from http import HTTPMethod
+from http import HTTPMethod, HTTPStatus
 from types import MappingProxyType
 from typing import ClassVar
 
+from flext_cli import t
 from flext_core import c
-from flext_web import t
 
 from flext_api._constants import FlextApiConstantsEnums
 
@@ -40,7 +40,7 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     VALID_STATUSES: ClassVar[frozenset[str]] = frozenset(
         member.value for member in FlextApiConstantsEnums.Status.__members__.values()
     )
-    DEFAULT_TIMEOUT: ClassVar[int] = c.DEFAULT_TIMEOUT_SECONDS
+    MAX_REPORTED_ERRORS: ClassVar[int] = 5
     MAX_HOSTNAME_LENGTH: ClassVar[int] = 253
     MAX_URL_LENGTH: ClassVar[int] = 2048
     MIN_PORT: ClassVar[int] = c.MIN_PORT
@@ -63,6 +63,15 @@ class FlextApiConstantsValues(FlextApiConstantsEnums):
     HEADER_ACCEPT: ClassVar[str] = "Accept"
     URL_PATH_SEPARATOR: ClassVar[str] = "/"
     URL_PATH_EMPTY_ERROR: ClassVar[str] = "URL path cannot be empty"
+    URL_INVALID_ERROR: ClassVar[str] = "URL is not valid"
+    STATUSES_WITHOUT_CONTENT: ClassVar[frozenset[int]] = frozenset({
+        HTTPStatus.NO_CONTENT,
+        HTTPStatus.NOT_MODIFIED,
+    })
+    DEFAULT_PORTS: ClassVar[Mapping[str, int]] = MappingProxyType({
+        FlextApiConstantsEnums.HttpProtocol.HTTP.value: 80,
+        FlextApiConstantsEnums.HttpProtocol.HTTPS.value: 443,
+    })
     REQUEST_EXTENSION_SNI_HOSTNAME: ClassVar[str] = "sni_hostname"
     VALIDATION_LIMITS: ClassVar[Mapping[str, t.Numeric]] = MappingProxyType({
         "MAX_URL_LENGTH": MAX_URL_LENGTH,

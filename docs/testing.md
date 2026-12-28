@@ -61,6 +61,8 @@ Model tests call the public validation boundary directly. A nonempty relative UR
 also valid for a client configured with a base URL.
 
 ```python
+import pytest
+
 from tests import c, m, tm, u
 
 request = m.Api.HttpRequest(method="GET", url="https://api.example.com/users")
@@ -111,7 +113,7 @@ The collected owners are
 [`test_model_contract.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_model_contract.py) and
 [`test_response_wire_content.py`](https://github.com/flext-sh/flext-api/blob/0.12.0-dev/tests/unit/test_response_wire_content.py).
 They cover model failures, GET users, a single user, HTTP 404, raw bytes, absolute
-query preservation, and a bodyless HTTP 204.
+query preservation, and the answers without content for HEAD, 204 and 304.
 
 ## Integration Tests
 

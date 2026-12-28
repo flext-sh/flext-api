@@ -15,7 +15,7 @@ from typing import cast
 
 from flext_tests import FlextTestsUtilities
 
-from flext_api import FlextApiUtilities, m
+from tests import FlextApiUtilities, m
 
 
 class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
@@ -46,6 +46,10 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                     """Return the configured bytes or the received JSON documents."""
                     body = b"[" + b",".join(documents) + b"]" if documents else payload
                     self.send_payload(body, status)
+
+                def do_HEAD(self) -> None:
+                    """Declare JSON and send no content, as HTTP requires."""
+                    self.send_payload(b"", status)
 
                 def do_POST(self) -> None:
                     """Echo a received document and make it available to GET."""
@@ -83,7 +87,8 @@ class TestsFlextApiUtilities(FlextTestsUtilities, FlextApiUtilities):
                         self.wfile.write(body)
 
             server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-            thread = Thread(target=server.serve_forever, daemon=True)
+            # The default poll makes every shutdown wait up to half a second.
+            thread = Thread(target=server.serve_forever, args=(0.01,), daemon=True)
             thread.start()
             try:
                 host, port = cast("tuple[str, int]", server.server_address)

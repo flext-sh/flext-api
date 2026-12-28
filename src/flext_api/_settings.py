@@ -18,10 +18,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
+from flext_cli import m
 from flext_core import FlextSettings, FlextSettingsConfig, t
-from flext_web import m
 
 
 class FlextApiSettings(FlextSettings):
@@ -49,32 +49,24 @@ class FlextApiSettings(FlextSettings):
         ] = "http://localhost:8000"
         timeout: Annotated[
             float,
-            m.Field(description="Default request timeout in seconds"),
+            m.Field(
+                gt=0,
+                allow_inf_nan=False,
+                description="Default request timeout in seconds",
+            ),
         ] = 30.0
-        max_retries: Annotated[
-            int,
-            m.Field(description="Maximum retry attempts"),
-        ] = 3
         verify_ssl: Annotated[
             bool,
             m.Field(description="Enable TLS certificate check"),
+        ] = True
+        trust_env: Annotated[
+            bool,
+            m.Field(description="Read proxies from the environment"),
         ] = True
         default_headers: Mapping[str, str] = m.Field(
             default_factory=dict[str, str],
             description="Default headers applied to all requests",
         )
-        headers: Mapping[str, str] = m.Field(
-            default_factory=dict[str, str],
-            description="Compatibility headers bag",
-        )
-        log_requests: Annotated[
-            bool,
-            m.Field(description="Log outbound requests"),
-        ] = False
-        log_responses: Annotated[
-            bool,
-            m.Field(description="Log inbound responses"),
-        ] = False
 
     Api: ApiSettings = m.Field(
         default_factory=ApiSettings,
@@ -103,8 +95,8 @@ class FlextApiSettings(FlextSettings):
         return merged
 
 
-if TYPE_CHECKING:
-    settings: FlextApiSettings
+settings: FlextApiSettings
+"""The process-wide validated settings singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextApiSettings:
