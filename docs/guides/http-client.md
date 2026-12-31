@@ -7,6 +7,7 @@
 
 - [Facade Usage](#facade-usage)
 - [Client Usage](#client-usage)
+  - [Connections and Credentials](#connections-and-credentials)
 - [Request Body](#request-body)
 - [Error Handling](#error-handling)
 
