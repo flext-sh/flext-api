@@ -49,6 +49,25 @@ class TestsFlextApiExchangeValues:
         tm.that({url for url, keys in sent.items() if "cookie" in keys}, eq={"/second"})
 
     @staticmethod
+    def test_a_received_cookie_stays_with_the_async_shared_connections() -> None:
+        """The async port keeps the peer's cookie within one block only."""
+
+        async def exchange(client: FlextApiAsyncClient) -> None:
+            async with client:
+                tm.ok(await client.request(m.Api.HttpRequest(url="/first")))
+                tm.ok(await client.request(m.Api.HttpRequest(url="/second")))
+            tm.ok(await client.request(m.Api.HttpRequest(url="/outside")))
+
+        seen: list[m.Api.HttpRequest] = []
+        with u.Tests.http_server(b"{}", seen, cookie="visit=north") as base_url:
+            chosen = settings.clone(Api={"base_url": base_url})
+            asyncio.run(exchange(FlextApiAsyncClient(runtime_settings=chosen)))
+        sent = {
+            request.url: {key.lower() for key in request.headers} for request in seen
+        }
+        tm.that({url for url, keys in sent.items() if "cookie" in keys}, eq={"/second"})
+
+    @staticmethod
     def test_execute_logs_only_the_names_of_its_arguments(
         capsys: t.Tests.CaptureFixture[str],
     ) -> None:
