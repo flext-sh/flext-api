@@ -10,8 +10,7 @@ from collections.abc import Mapping, MutableSequence
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
-import flext_web
-from flext_web import m
+from flext_cli import m
 
 from flext_api import c, t
 
@@ -48,18 +47,26 @@ class FlextApiModelsRequest:
             m.Field(description="Query parameters"),
         ] = None
         timeout: Annotated[
-            t.PositiveTimeout,
-            m.Field(description="Request timeout in seconds"),
-        ] = float(c.Api.DEFAULT_TIMEOUT)
-        verify_tls: Annotated[
-            bool,
+            float | None,
             m.Field(
+                gt=0,
+                allow_inf_nan=False,
                 description=(
-                    "Verify the TLS certificate chain and hostname. Disable only "
-                    "for a service that declares a self-signed certificate."
+                    "Request timeout in seconds; the client settings apply when "
+                    "absent, and long transfers are not capped"
                 ),
             ),
-        ] = True
+        ] = None
+        verify_tls: Annotated[
+            bool | None,
+            m.Field(
+                description=(
+                    "Verify the TLS certificate chain and hostname; the client "
+                    "settings apply when absent. Disable only for a service that "
+                    "declares a self-signed certificate."
+                ),
+            ),
+        ] = None
         sni_hostname: Annotated[
             str | None,
             m.Field(
@@ -84,12 +91,7 @@ class FlextApiModelsRequest:
             """
             if v is None:
                 return {}
-            validated: t.Api.RequestBody = flext_web.u.type_adapter(
-                t.Api.RequestBody
-            ).validate_python(
-                v,
-            )
-            return validated
+            return m.type_adapter(t.Api.RequestBody).validate_python(v)
 
         # Why: bare form (no return_type kwarg) resolves to the positional
         # overload pyrefly's stub actually carries; the property's own `-> str`

@@ -1,8 +1,8 @@
-# @flext-generated: continuous
+# @flext-generated: merge
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/pyproject.toml.j2
 # @flext-adjust: MANAGED=conflict_sections + overwrite_project_keys. CUSTOM=preserve_project_keys and [tool.*] outside conflict_sections. Never edit this projection.
 # @flext-regenerate: make check
-# @flext-rendered-by: flext-infra 0.12.10
+# @flext-rendered-by: flext-infra 0.12.21
 [build-system]
 build-backend = "hatchling.build"
 requires = ["hatchling"]
@@ -10,7 +10,6 @@ requires = ["hatchling"]
 [project]
 classifiers = [
   "Development Status :: 3 - Alpha",
-  "Framework :: FastAPI",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3 :: Only",
@@ -22,12 +21,10 @@ classifiers = [
 dependencies = [
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
   "flext-core @ git+https://github.com/flext-sh/flext-core.git@0.12.0-dev",
-  "flext-web @ git+https://github.com/flext-sh/flext-web.git@0.12.0-dev",
-  "httpx>=0.28.1",
-  "msgpack>=1.2.3",
+  "httpx2>=2.16.0",
 ]
-description = "FLEXT API - High-Performance REST API with FastAPI"
-keywords = ["enterprise", "fastapi", "flext", "http", "rest", "typed"]
+description = "FLEXT API - Typed HTTP Client"
+keywords = ["enterprise", "flext", "http", "rest", "typed"]
 license = "MIT"
 name = "flext-api"
 readme = "README.md"
@@ -69,6 +66,7 @@ dev = [
   "mkdocstrings-python>=2.0.9",
   "editables>=0.6",
   "pymdown-extensions",
+  "mdx-truly-sane-lists>=1.3",
   "pyrefly>=1.5.0,<1.6",
   "pytest>=9.1.1",
   "hypothesis",
@@ -186,6 +184,7 @@ project-excludes = [
   "**/.claude/**",
   "**/.codex/**",
   "**/.cursor/**",
+  "**/.dolt/**",
   "**/.gemini/**",
   "**/.git/**",
   "**/.hypothesis/**",
@@ -193,7 +192,6 @@ project-excludes = [
   "**/.omo/**",
   "**/.opencode/**",
   "**/.pylance_cache/**",
-  "**/.pyrefly_cache/**",
   "**/.pytest_cache/**",
   "**/.reports/**",
   "**/.ruff_cache/**",
@@ -216,6 +214,7 @@ project-excludes = [
   "**/incoming/**",
   "**/legado/**",
   "**/node_modules/**",
+  "**/ragops-demo/**",
   "**/reports/**",
   "**/site-packages/**",
   "**/site/**",
@@ -376,6 +375,7 @@ extend-exclude = [
   "**/.claude/**",
   "**/.codex/**",
   "**/.cursor/**",
+  "**/.dolt/**",
   "**/.gemini/**",
   "**/.git/**",
   "**/.hypothesis/**",
@@ -383,7 +383,6 @@ extend-exclude = [
   "**/.omo/**",
   "**/.opencode/**",
   "**/.pylance_cache/**",
-  "**/.pyrefly_cache/**",
   "**/.pytest_cache/**",
   "**/.reports/**",
   "**/.ruff_cache/**",
@@ -406,6 +405,7 @@ extend-exclude = [
   "**/incoming/**",
   "**/legado/**",
   "**/node_modules/**",
+  "**/ragops-demo/**",
   "**/reports/**",
   "**/site-packages/**",
   "**/site/**",
@@ -473,6 +473,8 @@ msg = "Use cli.render_table from flext_cli."
 [tool.ruff.lint.flake8-tidy-imports.banned-api.typer]
 msg = "Use cli.create_app_with_common_params / cli.register_command from flext_cli."
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api."sys.dont_write_bytecode"]
+msg = "Keep bytecode enabled: without it every process recompiles its sources."
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-single-line = false
@@ -521,12 +523,11 @@ whitelines = 1
 [tool.uv]
 link-mode = "clone"
 override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@2f24f7a7c5701fa9b0b8a59a69b8e3734e507021",
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@dc-use",
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
   "flext-core @ git+https://github.com/flext-sh/flext-core.git@0.12.0-dev",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
   "flext-tests @ git+https://github.com/flext-sh/flext-tests.git@0.12.0-dev",
-  "flext-web @ git+https://github.com/flext-sh/flext-web.git@0.12.0-dev",
 ]
 constraint-dependencies = [
   "pillow>=13.0.0",
@@ -583,12 +584,6 @@ dependencies = ["flext-api"]
 
 [tool.uv.exclude-dependencies.package]
 name = "flext-tests"
-
-[[tool.uv.exclude-dependencies]]
-dependencies = ["flext-api"]
-
-[tool.uv.exclude-dependencies.package]
-name = "flext-web"
 
 [tool.uv.exclude-newer-package]
 soupsieve = false

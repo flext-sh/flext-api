@@ -27,12 +27,6 @@ class FlextApiConstantsEnums:
         TRACE = "TRACE"
 
     @unique
-    class ProtocolMethod(StrEnum):
-        """Protocol route method enumeration for special handlers."""
-
-        SSE = "SSE"
-
-    @unique
     class Status(StrEnum):
         """HTTP operation status enumeration."""
 
@@ -45,18 +39,6 @@ class FlextApiConstantsEnums:
         SUCCESS = "success"
 
     @unique
-    class WebhookDeliveryStatus(StrEnum):
-        """Webhook delivery status enumeration."""
-
-        FAILED = "failed"
-
-    @unique
-    class WebhookAlgorithm(StrEnum):
-        """HMAC algorithm enumeration for webhook signature verification."""
-
-        SHA256 = "sha256"
-
-    @unique
     class ContentType(StrEnum):
         """Content type enumeration."""
 
@@ -64,14 +46,6 @@ class FlextApiConstantsEnums:
         XML = "application/xml"
         TEXT = "text/plain"
         HTML = "text/html"
-
-    @unique
-    class OpenApiSecuritySchemeType(StrEnum):
-        """OpenAPI security scheme type enumeration."""
-
-        API_KEY = "apiKey"
-        HTTP = "http"
-        OAUTH2 = "oauth2"
 
     @unique
     class HttpProtocol(StrEnum):

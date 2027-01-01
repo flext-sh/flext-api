@@ -172,7 +172,6 @@ settings = FlextApiSettings(
     Api={
         "base_url": "https://api.example.com",
         "timeout": 30.0,
-        "max_retries": 3,
         "default_headers": {"User-Agent": "flext-api"},
     },
 )

@@ -12,21 +12,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_web import FlextWebTypes
+from flext_cli import FlextCliTypes
 
-from flext_api._typings import (
-    FlextApiTypingsBase,
-    FlextApiTypingsSerialization,
-    FlextApiTypingsTransport,
-)
+from flext_api._typings import FlextApiTypingsBase, FlextApiTypingsTransport
 
 
-class FlextApiTypes(FlextWebTypes):
-    """Unified API type definitions extending FlextWebTypes via MRO."""
+class FlextApiTypes(FlextCliTypes):
+    """Unified API type definitions extending FlextCliTypes via MRO."""
 
     class Api(
         FlextApiTypingsBase,
-        FlextApiTypingsSerialization,
         FlextApiTypingsTransport,
     ):
         """API types namespace for cross-project access."""

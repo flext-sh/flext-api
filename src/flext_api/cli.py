@@ -6,10 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli.services.cli import FlextCliCli
+from flext_cli import FlextCli
 
 
-class FlextApiCli(FlextCliCli):
+class FlextApiCli(FlextCli):
     """Flext-api CLI facade — extends flext-cli CLI."""
 
 
